@@ -1,14 +1,14 @@
 // shop.js — 보상 상점·보상 관리·할인·재고 현황
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   addDoc, collection, db, doc, getDoc, getDocs, increment, query, serverTimestamp, updateDoc,
   where
-} from './firebase.js?v=20261123a';
-import { closeModal, getMyExchanges, getMyStudentData, openModal, showToast } from './core.js?v=20261123a';
-import { reloadRewards, reloadStudents } from './realtime.js?v=20261123a';
-import { renderRewards } from './cards.js?v=20261123a';
-import { loadBanner } from './home.js?v=20261123a';
-import { renderCrowdfunding } from './crowdfunding.js?v=20261123a';
+} from './firebase.js?v=20261202b';
+import { closeModal, getMyExchanges, getMyStudentData, openModal, showToast } from './core.js?v=20261202b';
+import { reloadRewards, reloadStudents } from './realtime.js?v=20261202b';
+import { renderRewards } from './cards.js?v=20261202b';
+import { loadBanner } from './home.js?v=20261202b';
+import { renderCrowdfunding } from './crowdfunding.js?v=20261202b';
 
 // 할인 미리보기
 window.updateDiscountPreview = function() {
@@ -194,15 +194,13 @@ window.doExchange = async function() {
       // 1인 구매 제한 확인 (재고 차감 전에 먼저!)
       const limit = rData.limit;
       if (limit !== null && limit !== undefined) {
-        // studentId만으로 쿼리 후 클라이언트에서 rewardId 필터 (인덱스 불필요)
+        // 이 상품 신청 기록만 읽어요 (같다 조건 2개라 색인 불필요. 예전엔 내 신청 전체를 읽었어요)
         const myExSnap = await getDocs(query(
           collection(db, 'exchanges'),
-          where('studentId', '==', state.currentUser.uid)
+          where('studentId', '==', state.currentUser.uid),
+          where('rewardId', '==', id)
         ));
-        const myCount = myExSnap.docs.filter(d => {
-          const ex = d.data();
-          return ex.rewardId === id && ['pending','approved'].includes(ex.status);
-        }).length;
+        const myCount = myExSnap.docs.filter(d => ['pending','approved'].includes(d.data().status)).length;
         if (myCount >= limit) {
           return showToast(`이 상품은 1인당 최대 ${limit}개까지만 구매할 수 있어요 🚫`);
         }

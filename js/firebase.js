@@ -2,7 +2,7 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, initializeAuth, inMemoryPersistence, EmailAuthProvider, reauthenticateWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, browserSessionPersistence, setPersistence, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc as _getDoc, getDocs as _getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, orderBy, onSnapshot as _onSnapshot, serverTimestamp, increment, limit, startAfter, arrayUnion, arrayRemove, getDocFromServer, writeBatch, deleteField, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc as _getDoc, getDocs as _getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, orderBy, onSnapshot as _onSnapshot, serverTimestamp, increment, limit, startAfter, arrayUnion, arrayRemove, getDocFromServer, writeBatch, deleteField, runTransaction, getCountFromServer as _getCountFromServer, documentId } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDkj-vid-uxIz0oTNrRdUP-XiGpCp-aNdI",
@@ -27,6 +27,14 @@ export function getDoc(ref, ...rest) {
 }
 export function getDocs(q, ...rest) {
   return _getDocs(q, ...rest).then((snap) => { _count(_pathOf(q), Math.max(1, snap.size)); return snap; });
+}
+// 개수만 세기: 문서를 받지 않고 "몇 개인지"만 물어봐요. 1,000개까지 읽기 1번으로 계산돼요.
+export function getCount(q) {
+  return _getCountFromServer(q).then((snap) => {
+    const n = snap.data().count;
+    _count(_pathOf(q) + ' (개수)', Math.max(1, Math.ceil(n / 1000)));
+    return n;
+  });
 }
 export function onSnapshot(ref, ...rest) {
   const path = _pathOf(ref);
@@ -81,6 +89,7 @@ export {
   deleteField,
   deleteDoc,
   doc,
+  documentId,
   getDocFromServer,
   increment,
   limit,
@@ -94,6 +103,7 @@ export {
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
+  startAfter,
   updateDoc,
   updatePassword,
   where,

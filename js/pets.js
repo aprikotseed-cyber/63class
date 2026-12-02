@@ -1,17 +1,17 @@
 // pets.js — 펫 시스템
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   addDoc, collection, db, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc,
   updateDoc, where
-} from './firebase.js?v=20261123a';
-import { closeModal, openModal, showToast } from './core.js?v=20261123a';
-import { reloadStudents } from './realtime.js?v=20261123a';
-import { initFrameGrids, renderInventoryDecor } from './frames.js?v=20261123a';
-import { renderInventoryAvatar, renderInventoryTitles } from './inventory.js?v=20261123a';
-import { buildCharHtml } from './avatar.js?v=20261123a';
-import { renderAvatarShop } from './avatar-shop.js?v=20261123a';
-import { fadePanel } from './ui.js?v=20261123a';
-import { renderExchanges } from './exchanges.js?v=20261123a';
+} from './firebase.js?v=20261202b';
+import { closeModal, openModal, showToast } from './core.js?v=20261202b';
+import { reloadStudents } from './realtime.js?v=20261202b';
+import { initFrameGrids, renderInventoryDecor } from './frames.js?v=20261202b';
+import { renderInventoryAvatar, renderInventoryTitles } from './inventory.js?v=20261202b';
+import { buildCharHtml } from './avatar.js?v=20261202b';
+import { renderAvatarShop } from './avatar-shop.js?v=20261202b';
+import { fadePanel } from './ui.js?v=20261202b';
+import { renderExchanges } from './exchanges.js?v=20261202b';
 
 // ===== 🐾 펫 시스템 =====
 let petEquipped = null;   // 현재 착용한 펫 ID

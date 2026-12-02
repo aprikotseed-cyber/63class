@@ -1,6 +1,6 @@
 // core.js — 전역 상태·상수, 설정 캐시, 공통 유틸(토스트·모달)
-import { state } from './state.js?v=20261123a';
-import { collection, db, doc, getDoc, getDocs, query, where } from './firebase.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
+import { collection, db, doc, documentId, getCount, getDoc, getDocs, query, where } from './firebase.js?v=20261202b';
 
 // ===== 전역 상태 =====
 // (여러 파일이 함께 쓰는 상태는 state.js 에 있어요)
@@ -20,19 +20,80 @@ let _cfgSite    = null;
 export function getMyStudentData() {
   return state.students.find(s => s.id === state.currentUser?.uid) || {};
 }
-export async function loadTitleInventoryCache(forceReload = false) {
-  if (forceReload || !window._cachedTitleInventory) {
-    const snap = await getDocs(collection(db, 'titleInventory'));
-    window._cachedTitleInventory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  }
-  return window._cachedTitleInventory;
-}
 export async function loadTitleDeletedCache() {
   if (!window._cachedTitleDeleted) {
     const snap = await getDocs(collection(db, 'titleDeleted'));
     window._cachedTitleDeleted = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
   return window._cachedTitleDeleted;
+}
+// ===== 칭호·프레임 읽기 절약 =====
+// 예전에는 반 전체 칭호/프레임 보관함(titleInventory·frameInventory)을 통째로 읽었어요.
+// 보관함은 학생이 칭호·프레임을 얻을 때마다 계속 늘어나서, 로그인·새로고침 한 번에 수백 개씩 읽혔어요.
+// 이제는 꼭 필요한 문서만 읽어요. 저장해 둔 값은 window._titleCache 에 두고,
+// 칭호를 사거나 주거나 지우면 그 자리에서 window._titleCache = null 로 비워요.
+function _tc() { return (window._titleCache ||= { equip: {}, my: null, counts: {} }); }
+
+// 장착 중인 칭호·프레임만 읽기 (보관함 문서 이름은 "학생ID_칭호ID" 예요)
+//  → { titleInv: [보관함 문서...], frameMap: { 학생ID: 보관함 문서 } }
+export async function loadEquippedInventories(students) {
+  const cache = _tc().equip;
+  const want = [];
+  students.forEach(s => {
+    if (s.equippedTitleId) want.push(['titleInventory', `${s.id}_${s.equippedTitleId}`, s.id]);
+    if (s.equippedFrameId) want.push(['frameInventory', `${s.id}_${s.equippedFrameId}`, s.id]);
+  });
+  for (const col of ['titleInventory', 'frameInventory']) {
+    const ids = [...new Set(want.filter(w => w[0] === col && !((col + '/' + w[1]) in cache)).map(w => w[1]))];
+    for (let i = 0; i < ids.length; i += 30) {
+      const chunk = ids.slice(i, i + 30);
+      const snap = await getDocs(query(collection(db, col), where(documentId(), 'in', chunk)));
+      chunk.forEach(id => { cache[col + '/' + id] = null; });
+      snap.docs.forEach(d => { cache[col + '/' + d.id] = { id: d.id, ...d.data() }; });
+    }
+  }
+  // 아주 옛날 칭호는 문서 이름 규칙이 달라요 → 그 학생 보관함만 따로 찾아요
+  for (const [col, id, sid] of want) {
+    if (col !== 'titleInventory' || cache[col + '/' + id]) continue;
+    const key = 'legacy/' + sid;
+    if (!(key in cache)) {
+      const snap = await getDocs(query(collection(db, 'titleInventory'), where('studentId', '==', sid)));
+      cache[key] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    }
+  }
+  const titleInv = [];
+  const frameMap = {};
+  want.forEach(([col, id, sid]) => {
+    const hit = cache[col + '/' + id];
+    if (col === 'frameInventory') { if (hit) frameMap[sid] = hit; return; }
+    if (hit) titleInv.push(hit);
+    else (cache['legacy/' + sid] || []).forEach(x => titleInv.push(x));
+  });
+  return { titleInv, frameMap };
+}
+
+// 내 칭호 보관함만 읽기
+export async function loadMyTitleInventory() {
+  const c = _tc();
+  const uid = state.currentUser?.uid;
+  if (!c.my || c.my.uid !== uid) {
+    const snap = await getDocs(query(collection(db, 'titleInventory'), where('studentId', '==', uid)));
+    c.my = { uid, list: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+  }
+  return c.my.list;
+}
+
+// 칭호마다 몇 명이 가졌는지: 보관함을 다 읽지 않고 "개수"만 물어봐요 (칭호 1개당 읽기 1번)
+export async function getTitleOwnerCounts(titleIds) {
+  const counts = _tc().counts;
+  const need = [...new Set(titleIds)].filter(id => id && !(id in counts));
+  await Promise.all(need.map(async id => {
+    try { counts[id] = await getCount(query(collection(db, 'titleInventory'), where('titleId', '==', id))); }
+    catch (e) { counts[id] = 0; }
+  }));
+  const out = {};
+  titleIds.forEach(id => { out[id] = counts[id] || 0; });
+  return out;
 }
 export async function getCfgSite()    { if (!_cfgSite)    { const d = await getDoc(doc(db,'config','site'));    _cfgSite    = d.exists()?d.data():{}; } return _cfgSite; }
 export async function getCfgTeacher() { if (!state._cfgTeacher) { const d = await getDoc(doc(db,'config','teacher')); state._cfgTeacher = d.exists()?d.data():{}; } return state._cfgTeacher; }

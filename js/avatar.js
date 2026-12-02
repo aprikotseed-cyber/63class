@@ -1,10 +1,10 @@
 // avatar.js — 아바타 시스템 (데이터·교사 관리)
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   collection, db, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where
-} from './firebase.js?v=20261123a';
-import { closeModal, openModal, showToast } from './core.js?v=20261123a';
-import { AVATAR_LAYER_ORDER } from './avatar-shop.js?v=20261123a';
+} from './firebase.js?v=20261202b';
+import { closeModal, openModal, showToast } from './core.js?v=20261202b';
+import { AVATAR_LAYER_ORDER } from './avatar-shop.js?v=20261202b';
 
 // ===================================================
 // 🧑 아바타 시스템 v4 (Firestore 목록 + GitHub 이미지)

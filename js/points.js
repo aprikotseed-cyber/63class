@@ -1,11 +1,12 @@
 // points.js — 학생: 내 포인트
-import { state } from './state.js?v=20261123a';
-import { collection, db, getDocs, limit, orderBy, query, where } from './firebase.js?v=20261123a';
-import { calcLevel, formatTime, getAbilityRank } from './level.js?v=20261123a';
-import { reloadStudents } from './realtime.js?v=20261123a';
-import { FRAME_DATA } from './frames.js?v=20261123a';
-import { getTitleBadgeHtml } from './titles.js?v=20261123a';
-import { buildCharHtml } from './avatar.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
+import { collection, db, getCount, getDocs, limit, orderBy, query, where } from './firebase.js?v=20261202b';
+import { calcLevel, formatTime, getAbilityRank } from './level.js?v=20261202b';
+import { reloadStudents } from './realtime.js?v=20261202b';
+import { loadEquippedInventories } from './core.js?v=20261202b';
+import { FRAME_DATA } from './frames.js?v=20261202b';
+import { getTitleBadgeHtml } from './titles.js?v=20261202b';
+import { buildCharHtml } from './avatar.js?v=20261202b';
 
 // ===== 학생: 내 포인트 =====
 export async function renderMyPoints() {
@@ -41,10 +42,11 @@ export async function renderMyPoints() {
     nameEl.innerHTML = emoji + state.currentUser.name;
   }
 
-  // 장착 칭호 - _cachedTitleInventory 사용 (홈 렌더 시 이미 로드됨)
+  // 장착 칭호 (홈에서 이미 읽어 둔 것을 다시 써요)
   const titleEl = document.getElementById('myStatTitle');
   if (titleEl && _sMe2.equippedTitleId) {
-    const tInv = window._cachedTitleInventory?.find(i => i.studentId === state.currentUser.uid && i.titleId === _sMe2.equippedTitleId);
+    const { titleInv } = await loadEquippedInventories([_sMe2]);
+    const tInv = titleInv.find(i => i.titleId === _sMe2.equippedTitleId) || titleInv[0];
     if (tInv) {
       titleEl.innerHTML = getTitleBadgeHtml(tInv.titleGrade, tInv.bgColor, tInv.textColor, tInv.titleEmoji, tInv.titleName);
     } else titleEl.innerHTML = '';
@@ -231,15 +233,29 @@ export async function renderMyPoints() {
     }
   }
 
-  // 누적 카드 개수 - 세션 캐시
+  // 누적 카드 개수 - 카드를 다 읽지 않고 "개수"만 물어봐요 (읽기 3번). 세션 동안 재사용
   try {
-    if (!window._myGivenCards) {
-      const givenSnap = await getDocs(query(collection(db, 'givenCards'), where('studentId', '==', state.currentUser.uid)));
-      window._myGivenCards = givenSnap.docs.map(d => d.data());
+    if (!window._myCardCounts) {
+      const mine = [collection(db, 'givenCards'), where('studentId', '==', state.currentUser.uid)];
+      const [total, praise, penalty] = await Promise.all([
+        getCount(query(...mine)),
+        getCount(query(...mine, where('cardType', '==', 'praise'))),
+        getCount(query(...mine, where('cardType', '==', 'penalty'))),
+      ]);
+      if (praise + penalty === total) {
+        window._myCardCounts = { praise, penalty };
+      } else {
+        // 아주 옛날 카드는 cardType 이 없을 수 있어요 → 그때만 전부 읽어서 세요
+        const givenSnap = await getDocs(query(...mine));
+        const list = givenSnap.docs.map(d => d.data());
+        window._myCardCounts = {
+          praise: list.filter(c => (c.cardType||c.type) === 'praise').length,
+          penalty: list.filter(c => (c.cardType||c.type) === 'penalty').length,
+        };
+      }
     }
-    const givenCards = window._myGivenCards;
-    const praiseCount = givenCards.filter(c => (c.cardType||c.type) === 'praise').length;
-    const penaltyCount = givenCards.filter(c => (c.cardType||c.type) === 'penalty').length;
+    const praiseCount = window._myCardCounts.praise;
+    const penaltyCount = window._myCardCounts.penalty;
     const praiseEl = document.getElementById('myPraiseCount');
     const penaltyEl = document.getElementById('myPenaltyCount');
     if (praiseEl) { praiseEl.textContent = praiseCount; praiseEl.style.opacity = '1'; }
