@@ -1,9 +1,9 @@
 // cleanup.js — 데이터 정리 도구 (교사 전용): 검사 → 결과 확인 → 백업 → 실행
-import { state } from './state.js?v=20261123a';
-import { collection, db, deleteField, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from './firebase.js?v=20261123a';
-import { closeModal, openModal, showToast } from './core.js?v=20261123a';
-import { SECRETS } from './accounts.js?v=20261123a';
-import { ORPHAN_COLLECTIONS, chunk, countByCol, oldReadNotifications, planOrphans } from './cleanup-plan.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
+import { collection, db, deleteField, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from './firebase.js?v=20261202b';
+import { closeModal, openModal, showToast } from './core.js?v=20261202b';
+import { SECRETS } from './accounts.js?v=20261202b';
+import { ORPHAN_COLLECTIONS, chunk, countByCol, oldReadNotifications, planOrphans } from './cleanup-plan.js?v=20261202b';
 
 const MODAL_ID = 'cleanupModal';
 let _plan = null; // 검사 결과
@@ -151,7 +151,7 @@ window.runCleanup = async function() {
     }
     if (keys.includes('relink')) {
       await commitInChunks(p.relink.map((r) => (b) => b.update(doc(db, r.col, r.id), { studentId: r.to })), '🔗', btn);
-      window._myGivenCards = null; window._cachedTitleInventory = null;
+      window._myGivenCards = null; window._myCardCounts = null; window._cachedTitleInventory = null; window._titleCache = null;
       summary.push(`끊긴 기록 ${p.relink.length}건 다시 연결`);
     }
     if (keys.includes('remove')) {

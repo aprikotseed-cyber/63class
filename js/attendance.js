@@ -1,11 +1,11 @@
 // attendance.js — 출석 체크, 주간 출석 현황
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   addDoc, collection, db, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc,
   updateDoc, where
-} from './firebase.js?v=20261123a';
-import { closeModal, openModal, showToast } from './core.js?v=20261123a';
-import { loadBanner } from './home.js?v=20261123a';
+} from './firebase.js?v=20261202b';
+import { closeModal, openModal, showToast } from './core.js?v=20261202b';
+import { loadBanner } from './home.js?v=20261202b';
 
 // ===== 출석 체크 (학생) =====
 export function getTodayStr() {

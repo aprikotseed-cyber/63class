@@ -1,23 +1,23 @@
 // inventory.js — 내 보관함 (보상·칭호·꾸미기·아바타)
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp,
   setDoc, updateDoc, where
-} from './firebase.js?v=20261123a';
+} from './firebase.js?v=20261202b';
 import {
-  GRADE_ORDER, closeModal, getMyExchanges, getMyStudentData, patchMyExchange, loadTitleInventoryCache, openModal, showToast
-} from './core.js?v=20261123a';
-import { formatTime } from './level.js?v=20261123a';
-import { renderStudentHome } from './home.js?v=20261123a';
-import { initFrameGrids, loadCustomFrames, renderInventoryDecor } from './frames.js?v=20261123a';
-import { GRADE_POINTS, getTitleBadgeHtml, reloadTitles, titles } from './titles.js?v=20261123a';
+  GRADE_ORDER, closeModal, getMyExchanges, getMyStudentData, patchMyExchange, getTitleOwnerCounts, loadMyTitleInventory, openModal, showToast
+} from './core.js?v=20261202b';
+import { formatTime } from './level.js?v=20261202b';
+import { renderStudentHome } from './home.js?v=20261202b';
+import { initFrameGrids, loadCustomFrames, renderInventoryDecor } from './frames.js?v=20261202b';
+import { GRADE_POINTS, getTitleBadgeHtml, reloadTitles, titles } from './titles.js?v=20261202b';
 import {
   AVATAR_CATS, AVATAR_CAT_ICONS, AVATAR_MANNEQUIN, avatarInventory, avatarItemImg, avatarItemList,
   loadAvatarEquipped, loadAvatarInventory, loadAvatarItemList
-} from './avatar.js?v=20261123a';
-import { AVATAR_LAYER_ORDER } from './avatar-shop.js?v=20261123a';
-import { renderStudentSettings } from './profile.js?v=20261123a';
-import { renderMyPoints } from './points.js?v=20261123a';
+} from './avatar.js?v=20261202b';
+import { AVATAR_LAYER_ORDER } from './avatar-shop.js?v=20261202b';
+import { renderStudentSettings } from './profile.js?v=20261202b';
+import { renderMyPoints } from './points.js?v=20261202b';
 
 // ===== 내 보관함: 아바타 탭 =====
 export async function renderInventoryAvatar() {
@@ -611,17 +611,10 @@ export async function renderDecorShop() {
   // 꾸미기 상점 골드 표시 업데이트
   const goldEl = document.getElementById('decorShopGold');
   if (goldEl) goldEl.textContent = `🪙 ${decorShopData.myPts.toLocaleString()}`;
-  const _tiMe = (await loadTitleInventoryCache()).filter(d => d.studentId === state.currentUser.uid);
-  const invSnap = { docs: _tiMe.map(d => ({ id: d.id, data: () => d })) };
-  decorShopData.ownedIds = new Set(invSnap.docs.map(d => d.data().titleId));
-
-  // 전체 구매자 수 계산
-  const allInvSnap = { docs: (await loadTitleInventoryCache()).map(d => ({ id: d.id, data: () => d })) };
-  decorShopData.allInvCounts = {};
-  allInvSnap.docs.forEach(d => {
-    const tid = d.data().titleId;
-    decorShopData.allInvCounts[tid] = (decorShopData.allInvCounts[tid] || 0) + 1;
-  });
+  // 내 칭호만 읽고, 칭호별 가진 사람 수는 "개수"만 물어봐요 (반 전체 보관함을 읽지 않아요)
+  const _tiMe = await loadMyTitleInventory();
+  decorShopData.ownedIds = new Set(_tiMe.map(d => d.titleId));
+  decorShopData.allInvCounts = await getTitleOwnerCounts(titles.map(t => t.id));
 
   renderDecorShopGrid(decorCurrentTab);
 }
@@ -694,7 +687,7 @@ window.buyTitle = async function(titleId, name, emoji, grade, cost, myPts) {
   if (myPts < cost) return showToast('포인트가 부족해요');
   if (!confirm(`'${emoji} ${name}' 칭호를 🪙 ${cost}에 구매할까요?`)) return;
   try {
-    window._cachedTitleInventory = null; // 캐시 무효화
+    window._cachedTitleInventory = null; window._titleCache = null; // 캐시 무효화
     await setDoc(doc(db, 'titleInventory', `${state.currentUser.uid}_${titleId}`), {
       studentId: state.currentUser.uid, titleId, titleName: name, titleEmoji: emoji,
       titleGrade: grade, type: 'shop', boughtAt: serverTimestamp()

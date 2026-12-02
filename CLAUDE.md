@@ -22,3 +22,6 @@
 - 전투 중엔 학생 문서 실시간 갱신이 던전 로비를 다시 그리지 않게 해요 (realtime.js) — 다시 그리면 진행 중 전투가 무효 처리돼요.
 - 학생 새 카드 알림은 선생님이 카드를 줄 때 학생 문서에 쓰는 `lastCard` 로 해요 (예전처럼 givenCards 전체를 실시간 구독하지 않아요). 카드를 주는 새 경로를 만들면 lastCard 도 함께 써요.
 - 학생 교환 신청은 "대기 중"만 실시간 구독, 전체는 getMyExchanges() 가 필요할 때 읽고 세션 동안 재사용.
+- 반 전체 보관함(titleInventory·frameInventory)을 통째로 읽지 않아요. 장착 칭호·프레임은 `loadEquippedInventories()`(문서 이름 `학생ID_아이템ID`로 그것만), 내 칭호는 `loadMyTitleInventory()`, 칭호별 보유 인원은 `getTitleOwnerCounts()`(개수 질의) — 모두 core.js, 캐시는 `window._titleCache` (바뀌면 null).
+- 개수만 필요하면 `getCount(query)` (js/firebase.js, 1,000개까지 읽기 1번). 게시판은 30개씩 나눠 읽고 전체 글 수는 getCount.
+- 읽기 사용량 기록: js/usage-meter.js 가 `usageStats/{날짜}` 에 몇 분마다 더해 둠 → 선생님 설정 "📊 읽기 사용량"에서 확인.

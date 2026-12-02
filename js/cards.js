@@ -1,17 +1,17 @@
 // cards.js — 칭찬/벌점 카드 관리·부여·내역·회수
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, getDocFromServer, getDocs, increment, limit,
   orderBy, query, serverTimestamp, updateDoc, where
-} from './firebase.js?v=20261123a';
-import { RANK_NAMES, closeModal, getRankIdx, openModal, showToast } from './core.js?v=20261123a';
-import { formatTime } from './level.js?v=20261123a';
-import { discountHtml } from './shop.js?v=20261123a';
-import { reloadRewards, reloadStudents } from './realtime.js?v=20261123a';
-import { renderDashboard } from './dashboard.js?v=20261123a';
-import { makeAbilityTags } from './titles.js?v=20261123a';
-import { buildCharHtml } from './avatar.js?v=20261123a';
-import { fadePanel } from './ui.js?v=20261123a';
+} from './firebase.js?v=20261202b';
+import { RANK_NAMES, closeModal, getRankIdx, openModal, showToast } from './core.js?v=20261202b';
+import { formatTime } from './level.js?v=20261202b';
+import { discountHtml } from './shop.js?v=20261202b';
+import { reloadRewards, reloadStudents } from './realtime.js?v=20261202b';
+import { renderDashboard } from './dashboard.js?v=20261202b';
+import { makeAbilityTags } from './titles.js?v=20261202b';
+import { buildCharHtml } from './avatar.js?v=20261202b';
+import { fadePanel } from './ui.js?v=20261202b';
 
 export let praiseCards = [];
 let currentCardTab = 'praise';
@@ -373,7 +373,7 @@ window.giveCard = async function() {
     // 버튼 상태 복구 (다음 부여를 위해)
     const btn2 = document.querySelector('#giveCardModal .btn-primary');
     if (btn2) { btn2.disabled = false; btn2.textContent = '부여하기'; }
-    window._myGivenCards = null;
+    window._myGivenCards = null; window._myCardCounts = null;
     if (pendingGiveCard) window[`_giveCardCache_${pendingGiveCard.id}`] = null;
     window._myHistory = null;
     showToast(`${selectedStudents.length}명에게 '${c.emoji||''} ${c.title}' 부여! ${delta>0?'+':''}${delta}🪙${abMsg}`);

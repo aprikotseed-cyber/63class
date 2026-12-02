@@ -1,20 +1,19 @@
 // home.js — 홈 화면(간판, 교사/학생 랭킹)
-import { state } from './state.js?v=20261123a';
-import { collection, db, getDocs } from './firebase.js?v=20261123a';
-import { getCfgSite, loadTitleInventoryCache } from './core.js?v=20261123a';
-import { calcLevel } from './level.js?v=20261123a';
-import { reloadStudents } from './realtime.js?v=20261123a';
-import { renderStudentPendingExchanges } from './exchanges.js?v=20261123a';
-import { getTodayStr, updateAttendBtn } from './attendance.js?v=20261123a';
-import { renderTodayRolesBox } from './roles.js?v=20261123a';
-import { updateBoardBadge } from './board.js?v=20261123a';
-import { updateDungeonBadge, updateMyRolesBadge } from './dungeon.js?v=20261123a';
-import { FRAME_DATA, loadCustomFrames } from './frames.js?v=20261123a';
-import { getTitleBadgeHtml, reloadTitles, titles } from './titles.js?v=20261123a';
-import { buildCharHtml, getStudentChar, loadAvatarItemList } from './avatar.js?v=20261123a';
-import { loadNotice } from './notice.js?v=20261123a';
-import { updateFloatingCheckBtn } from './checklist.js?v=20261123a';
-import { loadPetList } from './pets.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
+import { getCfgSite, loadEquippedInventories } from './core.js?v=20261202b';
+import { calcLevel } from './level.js?v=20261202b';
+import { reloadStudents } from './realtime.js?v=20261202b';
+import { renderStudentPendingExchanges } from './exchanges.js?v=20261202b';
+import { getTodayStr, updateAttendBtn } from './attendance.js?v=20261202b';
+import { renderTodayRolesBox } from './roles.js?v=20261202b';
+import { updateBoardBadge } from './board.js?v=20261202b';
+import { updateDungeonBadge, updateMyRolesBadge } from './dungeon.js?v=20261202b';
+import { FRAME_DATA, loadCustomFrames } from './frames.js?v=20261202b';
+import { getTitleBadgeHtml, reloadTitles, titles } from './titles.js?v=20261202b';
+import { buildCharHtml, getStudentChar, loadAvatarItemList } from './avatar.js?v=20261202b';
+import { loadNotice } from './notice.js?v=20261202b';
+import { updateFloatingCheckBtn } from './checklist.js?v=20261202b';
+import { loadPetList } from './pets.js?v=20261202b';
 
 // ===== 간판 데이터 로드 =====
 export async function loadBanner(isTeacher) {
@@ -94,35 +93,8 @@ export async function renderTeacherHome() {
   const rankCount = {};
   ranks.forEach(r => { rankCount[r] = (rankCount[r] || 0) + 1; });
 
-  // titleInventory - 캐시 사용
-  const allInventory = [];
-  const studentsWithTitle = allStudents.filter(s => s.equippedTitleId);
-  if (studentsWithTitle.length > 0) {
-    if (!window._cachedTitleInventory) {
-      const invSnap2 = { docs: (await loadTitleInventoryCache()).map(d => ({ id: d.id, data: () => d })) };
-      window._cachedTitleInventory = invSnap2.docs.map(d => d.data());
-    }
-    window._cachedTitleInventory.forEach(inv => {
-      if (studentsWithTitle.some(s => s.id === inv.studentId && s.equippedTitleId === inv.titleId)) {
-        allInventory.push(inv);
-      }
-    });
-  }
-
-  // frameInventory - 캐시 사용
-  const frameInvMap2 = {};
-  const studentsWithFrame = allStudents.filter(s => s.equippedFrameId);
-  if (studentsWithFrame.length > 0) {
-    if (!window._cachedFrameInventory) {
-      const frameInvSnap2 = await getDocs(collection(db, 'frameInventory'));
-      window._cachedFrameInventory = frameInvSnap2.docs.map(d => d.data());
-    }
-    window._cachedFrameInventory.forEach(data => {
-      if (studentsWithFrame.some(s => s.id === data.studentId && s.equippedFrameId === data.frameId)) {
-        frameInvMap2[data.studentId] = data;
-      }
-    });
-  }
+  // 장착 칭호·프레임: 장착한 것만 읽어요 (예전엔 반 전체 보관함을 통째로 읽었어요)
+  const { titleInv: allInventory, frameMap: frameInvMap2 } = await loadEquippedInventories(allStudents);
 
   const todayT = getTodayStr();
   // 펫 목록 로드 (카드에서 petEquipped 표시용)
@@ -257,38 +229,8 @@ export async function renderStudentHome() {
   ranks.forEach(r => { rankCount[r] = (rankCount[r] || 0) + 1; });
 
   const grid = document.getElementById('classRankGrid');
-  // titleInventory - 장착 칭호 있는 학생만 (읽기 최소화)
-  const allInventory = [];
-  const studentsWithTitle2 = allStudents.filter(s => s.equippedTitleId);
-  if (studentsWithTitle2.length > 0) {
-    // 이미 캐시된 titleInventory가 있으면 재사용, 없으면 1회 조회
-    if (!window._cachedTitleInventory) {
-      if (!window._cachedTitleInventory) {
-    await loadTitleInventoryCache();
-  }
-  const invSnap = { docs: window._cachedTitleInventory.map(d => ({ data: () => d })) };
-      window._cachedTitleInventory = invSnap.docs.map(d => d.data());
-    }
-    window._cachedTitleInventory.forEach(inv => {
-      if (studentsWithTitle2.some(s => s.id === inv.studentId && s.equippedTitleId === inv.titleId)) {
-        allInventory.push(inv);
-      }
-    });
-  }
-
-  // frameInventory - 장착 프레임 있는 학생만 (읽기 최소화)
-  const frameInvMap = {};
-  const studentsWithFrame2 = allStudents.filter(s => s.equippedFrameId);
-  if (studentsWithFrame2.length > 0) {
-    if (!window._cachedFrameInventory) {
-      if (!window._cachedFrameInventory) { const _fi3 = await getDocs(collection(db, 'frameInventory')); window._cachedFrameInventory = _fi3.docs.map(d => d.data()); }
-    }
-    window._cachedFrameInventory.forEach(data => {
-      if (studentsWithFrame2.some(s => s.id === data.studentId && s.equippedFrameId === data.frameId)) {
-        frameInvMap[data.studentId] = data;
-      }
-    });
-  }
+  // 장착 칭호·프레임: 장착한 것만 읽어요 (예전엔 반 전체 보관함을 통째로 읽었어요)
+  const { titleInv: allInventory, frameMap: frameInvMap } = await loadEquippedInventories(allStudents);
 
   const today = getTodayStr();
   grid.innerHTML = allStudents.map((s, i) => {

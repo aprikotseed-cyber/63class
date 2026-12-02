@@ -1,13 +1,13 @@
 // exchanges.js — 보상 교환 신청 관리
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc
-} from './firebase.js?v=20261123a';
-import { showToast } from './core.js?v=20261123a';
-import { formatTime } from './level.js?v=20261123a';
-import { reloadStudents } from './realtime.js?v=20261123a';
-import { renderDashboard } from './dashboard.js?v=20261123a';
-import { renderStudentHome } from './home.js?v=20261123a';
+} from './firebase.js?v=20261202b';
+import { showToast } from './core.js?v=20261202b';
+import { formatTime } from './level.js?v=20261202b';
+import { reloadStudents } from './realtime.js?v=20261202b';
+import { renderDashboard } from './dashboard.js?v=20261202b';
+import { renderStudentHome } from './home.js?v=20261202b';
 
 // ===== 교환 신청 관리 =====
 export function renderExchanges() {
@@ -92,7 +92,7 @@ window.processExchange = async function(id, status) {
       }
       // 프레임 교환 신청이면 frameInventory에 저장
       if (ex.rewardCategory === 'frame' && ex.frameData) {
-        window._cachedFrameInventory = null; // 캐시 무효화
+        window._cachedFrameInventory = null; window._titleCache = null; // 캐시 무효화
       await setDoc(doc(db, 'frameInventory', `${ex.studentId}_${ex.rewardId}`), {
           studentId: ex.studentId, frameId: ex.rewardId, frameName: ex.rewardName,
           frameCss: ex.frameData.css || '', frameGrade: ex.frameData.grade || 'normal',

@@ -1,20 +1,20 @@
 // titles.js — 칭호 시스템 (목록·관리·회수·선물·장착)
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, getDocFromServer, getDocs, increment, limit,
   orderBy, query, serverTimestamp, setDoc, updateDoc, where
-} from './firebase.js?v=20261123a';
+} from './firebase.js?v=20261202b';
 import {
   GRADE_LABELS, GRADE_ORDER, closeModal, getMyStudentData, loadTitleDeletedCache,
-  loadTitleInventoryCache, openModal, showToast
-} from './core.js?v=20261123a';
-import { checkAndGrantRankUp } from './level.js?v=20261123a';
-import { reloadStudents } from './realtime.js?v=20261123a';
-import { renderDashboard } from './dashboard.js?v=20261123a';
-import { initFrameGrids, loadCustomFrames, renderFrameGrid } from './frames.js?v=20261123a';
-import { buildCharHtml, renderAvatarManage } from './avatar.js?v=20261123a';
-import { renderStudentSettings } from './profile.js?v=20261123a';
-import { renderPetManageGrid } from './pets.js?v=20261123a';
+  getTitleOwnerCounts, loadMyTitleInventory, openModal, showToast
+} from './core.js?v=20261202b';
+import { checkAndGrantRankUp } from './level.js?v=20261202b';
+import { reloadStudents } from './realtime.js?v=20261202b';
+import { renderDashboard } from './dashboard.js?v=20261202b';
+import { initFrameGrids, loadCustomFrames, renderFrameGrid } from './frames.js?v=20261202b';
+import { buildCharHtml, renderAvatarManage } from './avatar.js?v=20261202b';
+import { renderStudentSettings } from './profile.js?v=20261202b';
+import { renderPetManageGrid } from './pets.js?v=20261202b';
 
 export async function renderTitlesPage() {
   const isTeacher = state.currentUser?.role === 'teacher';
@@ -27,13 +27,10 @@ export async function renderTitlesPage() {
   // 보유 칭호 (학생일 때)
   let ownedIds = new Set();
   if (!isTeacher) {
-    const invSnap = await getDocs(query(collection(db,'titleInventory'),where('studentId','==',state.currentUser.uid)));
-    ownedIds = new Set(invSnap.docs.map(d=>d.data().titleId));
+    ownedIds = new Set((await loadMyTitleInventory()).map(d => d.titleId));
   }
-  // 하사 인원수
-  const allInv = await loadTitleInventoryCache();
-  const invCounts = {};
-  allInv.forEach(d=>{ if(d.titleId) invCounts[d.titleId]=(invCounts[d.titleId]||0)+1; });
+  // 하사 인원수 ("개수"만 물어봐요)
+  const invCounts = await getTitleOwnerCounts(titles.map(t => t.id));
 
   const sorted = [...titles].sort((a,b)=>(GRADE_ORDER[a.grade]||0)-(GRADE_ORDER[b.grade]||0)||(a.name||'').localeCompare(b.name||'','ko'));
   const gradeBg = {
@@ -191,13 +188,8 @@ window.filterTitleManage = async function(type, btn) {
   const grid = document.getElementById('titleManageGrid');
   if (!grid) return;
 
-  // 전체 구매/수령자 수 계산
-  const allInvSnap = { docs: (await loadTitleInventoryCache()).map(d => ({ id: d.id, data: () => d })) };
-  const invCounts = {};
-  allInvSnap.docs.forEach(d => {
-    const tid = d.data().titleId;
-    invCounts[tid] = (invCounts[tid] || 0) + 1;
-  });
+  // 전체 구매/수령자 수 ("개수"만 물어봐요)
+  const invCounts = await getTitleOwnerCounts(filtered.map(t => t.id));
 
   if (!filtered.length) {
     grid.innerHTML = `<div class="empty-state" style="padding:40px;"><div class="empty-icon">🎨</div>
@@ -340,7 +332,7 @@ window.reclaimTitle = async function(docId) {
       });
     } catch(he) { console.warn('history 기록 실패(무시):', he.message); }
     // 캐시 무효화
-    window._cachedTitleInventory = null;
+    window._cachedTitleInventory = null; window._titleCache = null;
     // 토스트 메시지 구성
     const abParts = t?.abilities && Object.keys(t.abilities).length
       ? ', ' + Object.entries(t.abilities).map(([k,v]) => `${k} ${v}`).join(', ') + '이(가)'
@@ -500,7 +492,7 @@ window.deleteTitle = async function(id, name) {
     console.log('[deleteTitle] 칭호 삭제 완료');
 
     window._cachedTitles = null;
-    window._cachedTitleInventory = null;
+    window._cachedTitleInventory = null; window._titleCache = null;
     showToast(`'${name}' 칭호가 삭제됐어요 ✅`);
     await renderTitleManage();
   } catch(e) {
@@ -668,8 +660,7 @@ window.giveSpecialTitle = async function() {
         });
       } // end if (!noReward)
     }
-    window._cachedTitleInventory = null;
-    await loadTitleInventoryCache();
+    window._cachedTitleInventory = null; window._titleCache = null;
     // 체크박스 초기화
     const chk = document.getElementById('titleNoRewardChk');
     if (chk) chk.checked = false;
@@ -684,7 +675,7 @@ window.giveSpecialTitle = async function() {
 
 // ===== 학생 설정: 칭호 장착 =====
 window.openEquipTitleModal = async function() {
-  const _tiMe = (await loadTitleInventoryCache()).filter(d => d.studentId === state.currentUser.uid);
+  const _tiMe = await loadMyTitleInventory();
   const invSnap = { docs: _tiMe.map(d => ({ id: d.id, data: () => d })) };
   const myTitles = invSnap.docs.map(d => d.data());
   const _ms = getMyStudentData();

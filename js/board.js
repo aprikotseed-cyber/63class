@@ -1,17 +1,22 @@
 // board.js — 자유게시판
-import { state } from './state.js?v=20261123a';
+import { state } from './state.js?v=20261202b';
 import {
   addDoc, arrayUnion, collection, db, deleteDoc, doc, getDoc, getDocFromServer, getDocs, increment,
-  limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where
-} from './firebase.js?v=20261123a';
-import { closeModal, getCfgTeacher, getMyStudentData, openModal, showToast } from './core.js?v=20261123a';
-import { formatTime } from './level.js?v=20261123a';
+  getCount, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where
+} from './firebase.js?v=20261202b';
+import { closeModal, getCfgTeacher, getMyStudentData, openModal, showToast } from './core.js?v=20261202b';
+import { formatTime } from './level.js?v=20261202b';
 
 // ===== 자유게시판 (실명, 글쓰기+댓글) =====
 const BOARD_PAGE_SIZE = 10;   // 한 페이지에 보여줄 글 수
-const BOARD_MAX_FETCH = 500;  // 안전 상한 (학급 게시판 규모에선 충분)
+const BOARD_FETCH = 30;       // 한 번에 읽어 오는 글 수 (예전엔 매번 최대 500개를 읽었어요)
 const BOARD_COOLDOWN_MS = 60000; // 글/댓글 작성 후 재작성 대기 시간(도배 방지)
-let _boardAllPosts = [];
+let _boardAllPosts = [];      // 화면에 보여줄 순서 (공지 먼저, 그다음 최신순)
+let _boardRecent = [];        // 지금까지 읽어 온 글 (최신순)
+let _boardPinned = [];        // 공지 글
+let _boardLastDoc = null;     // 더 읽을 때 이어서 읽을 위치
+let _boardAllLoaded = false;
+let _boardTotal = 0;          // 전체 글 수 ("개수"만 물어봐요)
 let _boardCurrentPage = 1;
 let _boardEditingPostId = null; // null이면 새 글, 값 있으면 수정 중
 let _boardCurrentPostId = null; // 상세 모달에 열려있는 글
@@ -170,18 +175,28 @@ export async function renderBoardPage() {
   if (listEl) listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">불러오는 중...</div>';
   await updateBoardWriteAvailability();
   try {
-    const snap = await getDocs(query(collection(db, 'boardPosts'), orderBy('createdAt', 'desc'), limit(BOARD_MAX_FETCH)));
-    const rawPosts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    // 글 번호는 고정(공지) 여부와 무관하게 작성 순서 기준으로 매김 (오래된 글이 1번)
-    const total = rawPosts.length;
-    rawPosts.forEach((p, idx) => { p._postNo = total - idx; });
-    // 공지(고정) 글을 맨 위로: 정렬은 안정적이라 그룹별 최신순은 그대로 유지됨
-    _boardAllPosts = rawPosts.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    const [recentSnap, pinnedSnap, total] = await Promise.all([
+      getDocs(query(collection(db, 'boardPosts'), orderBy('createdAt', 'desc'), limit(BOARD_FETCH))),
+      getDocs(query(collection(db, 'boardPosts'), where('pinned', '==', true))),
+      getCount(collection(db, 'boardPosts')),
+    ]);
+    _boardTotal = total;
+    _boardRecent = recentSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    _boardLastDoc = recentSnap.docs[recentSnap.docs.length - 1] || null;
+    _boardAllLoaded = recentSnap.size < BOARD_FETCH;
+    _boardPinned = pinnedSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    // 오래된 공지 글의 번호: 그 글보다 먼저(같거나 이전에) 쓴 글 개수 (읽기 1번)
+    const recentIds = new Set(_boardRecent.map(p => p.id));
+    await Promise.all(_boardPinned.filter(p => !recentIds.has(p.id) && p.createdAt).map(async p => {
+      try { p._fixedNo = await getCount(query(collection(db, 'boardPosts'), where('createdAt', '<=', p.createdAt))); } catch (e) { /* 번호 대신 📌 */ }
+    }));
+    rebuildBoardList();
   } catch(e) {
     if (listEl) listEl.innerHTML = `<div style="color:#ef4444;padding:16px;">오류: ${e.message}</div>`;
     return;
   }
-  renderBoardListPage(1);
+  await renderBoardListPage(1);
   await markBoardListSeen(); // 목록을 열람했으므로 '새 글' 조건은 해제
   updateBoardBadge(_boardAllPosts);
 }
@@ -202,9 +217,32 @@ function formatBoardDate(ts) {
   return `${mo}-${da}`;
 }
 
-function renderBoardListPage(page) {
+// 읽어 온 글로 화면 순서를 만들어요. 글 번호는 작성 순서 기준 (오래된 글이 1번)
+function rebuildBoardList() {
+  _boardRecent.forEach((p, idx) => { p._postNo = _boardTotal - idx; });
+  const noById = new Map(_boardRecent.map(p => [p.id, p._postNo]));
+  const pinnedIds = new Set(_boardPinned.map(p => p.id));
+  // 같은 글은 같은 객체를 쓰게 해서, 댓글 수 등을 고치면 양쪽에 다 반영돼요
+  _boardPinned = _boardPinned.map(p => _boardRecent.find(x => x.id === p.id) || p);
+  _boardPinned.forEach(p => { p._postNo = noById.get(p.id) ?? p._fixedNo ?? '📌'; });
+  _boardAllPosts = [..._boardPinned, ..._boardRecent.filter(p => !pinnedIds.has(p.id))];
+}
+
+// 그 페이지를 보여줄 만큼 글이 없으면 이어서 더 읽어요
+async function ensureBoardLoaded(page) {
+  while (!_boardAllLoaded && _boardAllPosts.length < page * BOARD_PAGE_SIZE && _boardLastDoc) {
+    const snap = await getDocs(query(collection(db, 'boardPosts'), orderBy('createdAt', 'desc'), startAfter(_boardLastDoc), limit(BOARD_FETCH)));
+    _boardRecent.push(...snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    _boardLastDoc = snap.docs[snap.docs.length - 1] || _boardLastDoc;
+    if (snap.size < BOARD_FETCH) _boardAllLoaded = true;
+    rebuildBoardList();
+  }
+}
+
+async function renderBoardListPage(page) {
+  try { await ensureBoardLoaded(page); } catch (e) { console.error('게시판 더 읽기 오류:', e); }
   const listEl = document.getElementById('boardListEl');
-  const total = _boardAllPosts.length;
+  const total = Math.max(_boardTotal, _boardAllPosts.length);
   if (!total) {
     if (listEl) listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);">아직 글이 없어요. 첫 글을 남겨보세요! ✍️</div>';
     renderBoardPagination(1, 1);
@@ -430,7 +468,7 @@ window.openBoardDetailModal = async function(postId) {
     if (needsCacheRefresh) {
       // 목록 캐시에도 반영해서 배지/조회수가 바로 갱신되게
       const cacheIdx = _boardAllPosts.findIndex(p => p.id === postId);
-      if (cacheIdx >= 0) _boardAllPosts[cacheIdx] = { ..._boardAllPosts[cacheIdx], readBy: post.readBy, authorSeenCommentCount: post.authorSeenCommentCount };
+      if (cacheIdx >= 0) Object.assign(_boardAllPosts[cacheIdx], { readBy: post.readBy, authorSeenCommentCount: post.authorSeenCommentCount });
       updateBoardBadge(_boardAllPosts);
       // 상세 모달 뒤에 있는 목록도 즉시 갱신 (모달을 닫기 전에도 조회수가 반영되게)
       renderBoardListPage(_boardCurrentPage);
@@ -563,7 +601,7 @@ window.submitBoardComment = async function() {
     await renderBoardComments(_boardCurrentPostId);
     // 목록 캐시의 댓글 수/확인 여부도 갱신 (뒤에 있는 목록도 즉시 반영)
     const cacheIdx = _boardAllPosts.findIndex(p => p.id === _boardCurrentPostId);
-    if (cacheIdx >= 0) _boardAllPosts[cacheIdx] = { ..._boardAllPosts[cacheIdx], commentCount: newCommentCount, authorSeenCommentCount: newAuthorSeenCount };
+    if (cacheIdx >= 0) Object.assign(_boardAllPosts[cacheIdx], { commentCount: newCommentCount, authorSeenCommentCount: newAuthorSeenCount });
     renderBoardListPage(_boardCurrentPage);
     updateBoardBadge(_boardAllPosts);
   } catch(e) { showToast('오류: ' + e.message); }
@@ -576,7 +614,7 @@ window.deleteBoardComment = async function(postId, commentId) {
     await updateDoc(doc(db, 'boardPosts', postId), { commentCount: increment(-1) });
     await renderBoardComments(postId);
     const cacheIdx = _boardAllPosts.findIndex(p => p.id === postId);
-    if (cacheIdx >= 0) _boardAllPosts[cacheIdx] = { ..._boardAllPosts[cacheIdx], commentCount: Math.max(0, (_boardAllPosts[cacheIdx].commentCount||0) - 1) };
+    if (cacheIdx >= 0) Object.assign(_boardAllPosts[cacheIdx], { commentCount: Math.max(0, (_boardAllPosts[cacheIdx].commentCount||0) - 1) });
     renderBoardListPage(_boardCurrentPage);
   } catch(e) { showToast('오류: ' + e.message); }
 };
