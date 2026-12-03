@@ -1,17 +1,17 @@
 // points.js — 학생: 내 포인트
-import { state } from './state.js?v=20261202b';
-import { collection, db, getCount, getDocs, limit, orderBy, query, where } from './firebase.js?v=20261202b';
-import { calcLevel, formatTime, getAbilityRank } from './level.js?v=20261202b';
-import { reloadStudents } from './realtime.js?v=20261202b';
-import { loadEquippedInventories } from './core.js?v=20261202b';
-import { FRAME_DATA } from './frames.js?v=20261202b';
-import { getTitleBadgeHtml } from './titles.js?v=20261202b';
-import { buildCharHtml } from './avatar.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
+import { collection, db, getCount, getDocs, limit, orderBy, query, where } from './firebase.js?v=20261202c';
+import { calcLevel, formatTime, getAbilityRank } from './level.js?v=20261202c';
+import { reloadStudents } from './realtime.js?v=20261202c';
+import { getMyStudentData, loadEquippedInventories } from './core.js?v=20261202c';
+import { FRAME_DATA } from './frames.js?v=20261202c';
+import { getTitleBadgeHtml } from './titles.js?v=20261202c';
+import { buildCharHtml } from './avatar.js?v=20261202c';
 
 // ===== 학생: 내 포인트 =====
 export async function renderMyPoints() {
-  // 항상 최신 데이터로 갱신 (캐시 무효화)
-  window._myHistory = null;
+  // 포인트 내역은 포인트가 바뀌었을 때만 새로 읽어요 (realtime.js 가 비워 줘요).
+  // 예전엔 이 화면을 그릴 때마다(내 문서가 바뀔 때마다 자동으로도) 내역을 새로 읽었어요.
   await reloadStudents();
 
   const _sMe2 = state.students.find(s => s.id === state.currentUser.uid) || {};
@@ -245,13 +245,24 @@ export async function renderMyPoints() {
       if (praise + penalty === total) {
         window._myCardCounts = { praise, penalty };
       } else {
-        // 아주 옛날 카드는 cardType 이 없을 수 있어요 → 그때만 전부 읽어서 세요
-        const givenSnap = await getDocs(query(...mine));
-        const list = givenSnap.docs.map(d => d.data());
-        window._myCardCounts = {
-          praise: list.filter(c => (c.cardType||c.type) === 'praise').length,
-          penalty: list.filter(c => (c.cardType||c.type) === 'penalty').length,
-        };
+        // 아주 옛날 카드는 cardType 이 없을 수 있어요 → 그때만 전부 읽어서 세요.
+        // 세어 둔 값은 이 기기에 저장해 두고, 새 카드를 받거나 날짜가 바뀔 때만 다시 세요 (새로고침해도 재사용)
+        const _me = getMyStudentData();
+        const stamp = `${_me.lastCard?.id || '-'}|${new Date().toDateString()}`;
+        const key = 'cardCounts_' + state.currentUser.uid;
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+        if (saved?.stamp === stamp) {
+          window._myCardCounts = { praise: saved.praise, penalty: saved.penalty };
+        } else {
+          const givenSnap = await getDocs(query(...mine));
+          const list = givenSnap.docs.map(d => d.data());
+          window._myCardCounts = {
+            praise: list.filter(c => (c.cardType||c.type) === 'praise').length,
+            penalty: list.filter(c => (c.cardType||c.type) === 'penalty').length,
+          };
+          try { localStorage.setItem(key, JSON.stringify({ stamp, ...window._myCardCounts })); } catch (e) { /* 저장 못 해도 괜찮아요 */ }
+        }
       }
     }
     const praiseCount = window._myCardCounts.praise;
@@ -294,13 +305,20 @@ export async function renderMyPoints() {
   // (읽기 절약) 최근 10개만 서버에 요청. 이 조회에는 Firestore 복합 색인(history: studentId + createdAt 내림차순)이
   // 필요해요. 색인이 아직 없으면 예전처럼 내 내역 전체를 읽어서 보여줘요 (화면은 똑같이 동작).
   if (!window._myHistory) {
-    try {
-      const _hSnap = await getDocs(query(collection(db, 'history'), where('studentId', '==', state.currentUser.uid), orderBy('createdAt', 'desc'), limit(10)));
-      window._myHistory = _hSnap.docs.map(d => d.data());
-    } catch (e) {
-      if (e?.code === 'failed-precondition') console.warn('포인트 내역 색인이 없어 전체를 읽어요. 콘솔 링크로 색인을 만들면 읽기가 줄어요:', e.message);
-      const _hSnap = await getDocs(query(collection(db, 'history'), where('studentId', '==', state.currentUser.uid)));
-      window._myHistory = _hSnap.docs.map(d => d.data());
+    const fb = window._myHistoryFallback; // 색인이 없어 전체를 읽은 적이 있으면: { at, list }
+    if (fb && Date.now() - fb.at < 10 * 60 * 1000) {
+      // 색인이 없으면 내역 전체(수백 개)를 읽어야 해서, 10분에 한 번만 새로 읽어요
+      window._myHistory = fb.list;
+    } else {
+      try {
+        const _hSnap = await getDocs(query(collection(db, 'history'), where('studentId', '==', state.currentUser.uid), orderBy('createdAt', 'desc'), limit(10)));
+        window._myHistory = _hSnap.docs.map(d => d.data());
+      } catch (e) {
+        if (e?.code === 'failed-precondition') console.warn('포인트 내역 색인이 없어 전체를 읽어요. 콘솔 링크로 색인을 만들면 읽기가 줄어요:', e.message);
+        const _hSnap = await getDocs(query(collection(db, 'history'), where('studentId', '==', state.currentUser.uid)));
+        window._myHistory = _hSnap.docs.map(d => d.data());
+        window._myHistoryFallback = { at: Date.now(), list: window._myHistory };
+      }
     }
   }
   const hSnap = { docs: window._myHistory.map(d => ({ data: () => d })) };

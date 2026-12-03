@@ -1,10 +1,10 @@
 // profile.js — 학생 설정·비밀번호·프로필 메시지
-import { state } from './state.js?v=20261202b';
-import { EmailAuthProvider, addDoc, auth, collection, db, doc, reauthenticateWithCredential, serverTimestamp, updateDoc, updatePassword } from './firebase.js?v=20261202b';
-import { closeModal, getMyStudentData, openModal, showToast } from './core.js?v=20261202b';
-import { makePw } from './level.js?v=20261202b';
-import { pwCandidates, savePwHint } from './accounts.js?v=20261202b';
-import { buildCharHtml } from './avatar.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
+import { EmailAuthProvider, addDoc, auth, collection, db, doc, reauthenticateWithCredential, serverTimestamp, updateDoc, updatePassword } from './firebase.js?v=20261202c';
+import { closeModal, getMyStudentData, openModal, showToast } from './core.js?v=20261202c';
+import { makePw } from './level.js?v=20261202c';
+import { pwCandidates, savePwHint } from './accounts.js?v=20261202c';
+import { buildCharHtml } from './avatar.js?v=20261202c';
 
 // ===== 학생: 설정 =====
 window.saveProfile = async function() {

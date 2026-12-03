@@ -1,8 +1,8 @@
 // level.js — 레벨·랭크 계산, 랭크업 체크
 import {
   addDoc, collection, db, doc, increment, serverTimestamp, updateDoc
-} from './firebase.js?v=20261202b';
-import { RANK_NAMES, getRankIdx } from './core.js?v=20261202b';
+} from './firebase.js?v=20261202c';
+import { RANK_NAMES, getRankIdx } from './core.js?v=20261202c';
 
 // ===== 레벨 시스템 =====
 export function calcLevel(accum) {
