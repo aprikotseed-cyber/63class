@@ -1,14 +1,14 @@
 // books.js — 독서량, 독서 완료 카드
-import { state } from './state.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
 import {
   addDoc, collection, db, doc, getDoc, getDocFromServer, getDocs, increment, query,
   serverTimestamp, setDoc, updateDoc, where
-} from './firebase.js?v=20261202c';
-import { closeModal, openModal, showToast } from './core.js?v=20261202c';
-import { checkAndGrantRankUp } from './level.js?v=20261202c';
-import { reloadStudents } from './realtime.js?v=20261202c';
-import { renderDashboard } from './dashboard.js?v=20261202c';
-import { praiseCards, reloadPraiseCards } from './cards.js?v=20261202c';
+} from './firebase.js?v=20261203a';
+import { closeModal, openModal, showToast } from './core.js?v=20261203a';
+import { checkAndGrantRankUp } from './level.js?v=20261203a';
+import { reloadStudents } from './realtime.js?v=20261203a';
+import { renderDashboard } from './dashboard.js?v=20261203a';
+import { praiseCards, reloadPraiseCards } from './cards.js?v=20261203a';
 
 // ===== 독서량 (교사/학생 공통) =====
 let _bookChartInstance = null;

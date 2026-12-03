@@ -1,11 +1,11 @@
 // board.js — 자유게시판
-import { state } from './state.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
 import {
   addDoc, arrayUnion, collection, db, deleteDoc, doc, getDoc, getDocFromServer, getDocs, increment,
   getCount, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where
-} from './firebase.js?v=20261202c';
-import { closeModal, getCfgTeacher, getMyStudentData, openModal, showToast } from './core.js?v=20261202c';
-import { formatTime } from './level.js?v=20261202c';
+} from './firebase.js?v=20261203a';
+import { closeModal, getCfgTeacher, getMyStudentData, openModal, showToast } from './core.js?v=20261203a';
+import { formatTime } from './level.js?v=20261203a';
 
 // ===== 자유게시판 (실명, 글쓰기+댓글) =====
 const BOARD_PAGE_SIZE = 10;   // 한 페이지에 보여줄 글 수
@@ -150,12 +150,21 @@ export async function updateBoardBadge(preFetchedPosts) {
   try {
     let posts = preFetchedPosts;
     if (!posts) {
-      // (읽기 절약) 글 전체 대신 ① 가장 최근 글 1개 ② 내가 쓴 글만 읽어서 배지 판단
-      const [latest, mine] = await Promise.all([
-        getDocs(query(collection(db, 'boardPosts'), orderBy('createdAt', 'desc'), limit(1))),
-        getDocs(query(collection(db, 'boardPosts'), where('authorId', '==', state.currentUser.uid))),
-      ]);
-      posts = [...latest.docs, ...mine.docs].map(d => d.data());
+      // (읽기 절약) 글 전체 대신 ① 가장 최근 글 1개 ② 내가 쓴 글만 읽어서 배지 판단.
+      // 홈을 다시 그릴 때마다 읽지 않게 3분 동안 기억해요
+      const c = window._boardBadgeCache;
+      if (c && c.uid === state.currentUser.uid && Date.now() - c.at < 3 * 60 * 1000) {
+        posts = c.posts;
+      } else {
+        const [latest, mine] = await Promise.all([
+          getDocs(query(collection(db, 'boardPosts'), orderBy('createdAt', 'desc'), limit(1))),
+          getDocs(query(collection(db, 'boardPosts'), where('authorId', '==', state.currentUser.uid))),
+        ]);
+        posts = [...latest.docs, ...mine.docs].map(d => d.data());
+        window._boardBadgeCache = { uid: state.currentUser.uid, at: Date.now(), posts };
+      }
+    } else {
+      window._boardBadgeCache = null; // 게시판을 직접 봤으면 다음엔 새로 확인
     }
     const lastListSeen = await getMyBoardListSeenAt();
     const hasNewPost = posts.some(p => {

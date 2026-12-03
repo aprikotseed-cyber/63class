@@ -1,6 +1,6 @@
 // core.js — 전역 상태·상수, 설정 캐시, 공통 유틸(토스트·모달)
-import { state } from './state.js?v=20261202c';
-import { collection, db, doc, documentId, getCount, getDoc, getDocs, query, where } from './firebase.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
+import { collection, db, doc, documentId, getCount, getDoc, getDocs, query, where } from './firebase.js?v=20261203a';
 
 // ===== 전역 상태 =====
 // (여러 파일이 함께 쓰는 상태는 state.js 에 있어요)
@@ -98,15 +98,24 @@ export async function getTitleOwnerCounts(titleIds) {
 export async function getCfgSite()    { if (!_cfgSite)    { const d = await getDoc(doc(db,'config','site'));    _cfgSite    = d.exists()?d.data():{}; } return _cfgSite; }
 export async function getCfgTeacher() { if (!state._cfgTeacher) { const d = await getDoc(doc(db,'config','teacher')); state._cfgTeacher = d.exists()?d.data():{}; } return state._cfgTeacher; }
 
-// 내 교환 신청 목록: 지난 신청 전체는 필요할 때 한 번 읽어 두고(세션 동안 재사용),
+// 내 교환 신청 목록: 지난 신청은 필요할 때 한 번 읽어 두고(세션 동안 재사용),
 // 실시간으로 받는 "대기 중" 신청을 그 위에 덧씌워요.
-export async function getMyExchanges() {
+//  · 기본: 대기·승인(아직 안 쓴 것)만 읽어요 → 상점 구매 개수 계산용
+//  · withUsed: 이미 사용한 것까지 (보관함 화면). 사용한 기록은 계속 쌓여서 필요할 때만 따로 읽어요.
+export async function getMyExchanges({ withUsed = false } = {}) {
   const uid = state.currentUser?.uid;
   if (!window._myExchangesFull || window._myExchangesFull.uid !== uid) {
-    const snap = await getDocs(query(collection(db, 'exchanges'), where('studentId', '==', uid)));
-    window._myExchangesFull = { uid, list: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+    const snap = await getDocs(query(collection(db, 'exchanges'), where('studentId', '==', uid), where('status', 'in', ['pending', 'approved'])));
+    window._myExchangesFull = { uid, list: snap.docs.map(d => ({ id: d.id, ...d.data() })), usedLoaded: false };
   }
-  const map = new Map(window._myExchangesFull.list.map(e => [e.id, e]));
+  const full = window._myExchangesFull;
+  if (withUsed && !full.usedLoaded) {
+    const snap = await getDocs(query(collection(db, 'exchanges'), where('studentId', '==', uid), where('status', '==', 'used')));
+    const have = new Set(full.list.map(e => e.id));
+    snap.docs.forEach(d => { if (!have.has(d.id)) full.list.push({ id: d.id, ...d.data() }); });
+    full.usedLoaded = true;
+  }
+  const map = new Map(full.list.map(e => [e.id, e]));
   state.exchanges.filter(e => e.studentId === uid && e.status === 'pending').forEach(e => map.set(e.id, e));
   return [...map.values()];
 }

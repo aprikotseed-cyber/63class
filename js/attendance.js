@@ -1,11 +1,11 @@
 // attendance.js — 출석 체크, 주간 출석 현황
-import { state } from './state.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
 import {
   addDoc, collection, db, doc, getCount, getDoc, getDocs, increment, query, serverTimestamp, setDoc,
   updateDoc, where
-} from './firebase.js?v=20261202c';
-import { closeModal, openModal, showToast } from './core.js?v=20261202c';
-import { loadBanner } from './home.js?v=20261202c';
+} from './firebase.js?v=20261203a';
+import { closeModal, openModal, showToast } from './core.js?v=20261203a';
+import { loadBanner } from './home.js?v=20261203a';
 
 // ===== 출석 체크 (학생) =====
 export function getTodayStr() {
@@ -13,11 +13,14 @@ export function getTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-async function checkAttendanceDone() {
+async function checkAttendanceDone(fresh = false) {
   const today = getTodayStr();
+  // 아직 출석 전이면 홈을 다시 그릴 때마다 묻지 않게 2분 동안 기억해요 (제출할 땐 fresh 로 서버 확인)
+  const c = window._attendCheckCache;
+  if (!fresh && c && c.key === today + state.currentUser.uid && Date.now() - c.at < 2 * 60 * 1000) return c.done;
   try {
-    // attendance는 캐싱 없이 항상 최신값 필요
-  const aDoc = await getDoc(doc(db, 'attendance', `${today}_${state.currentUser.uid}`));
+    const aDoc = await getDoc(doc(db, 'attendance', `${today}_${state.currentUser.uid}`));
+    window._attendCheckCache = { key: today + state.currentUser.uid, at: Date.now(), done: aDoc.exists() };
     return aDoc.exists();
   } catch(e) { return false; }
 }
@@ -66,7 +69,7 @@ window.submitAttendance = async function() {
   const today = getTodayStr();
   try {
     // 이미 출석했는지 서버에서 재확인 (연타 방지)
-    const alreadyDone = await checkAttendanceDone();
+    const alreadyDone = await checkAttendanceDone(true);
     if (alreadyDone) {
       closeModal('attendCheckModal');
       showToast('오늘 이미 출석했어요 ✅');
@@ -133,16 +136,19 @@ window.openWeeklyAttendModal = async function() {
   const sunStr = weekDates[6];
   document.getElementById('weeklyAttendRange').textContent = `${monStr} ~ ${sunStr}`;
 
-  // 이번 주 출석 데이터 조회
-  const attendSnap = await getDocs(query(
-    collection(db, 'attendance'),
-    where('date', '>=', monStr),
-    where('date', '<=', sunStr)
-  ));
+  // 이번 주 출석 데이터 조회 (반 전체라 수십 개 → 3분 동안은 다시 읽지 않아요)
+  const wc = window._weeklyAttendCache;
+  if (!wc || wc.key !== monStr || Date.now() - wc.at > 3 * 60 * 1000) {
+    const attendSnap = await getDocs(query(
+      collection(db, 'attendance'),
+      where('date', '>=', monStr),
+      where('date', '<=', sunStr)
+    ));
+    window._weeklyAttendCache = { key: monStr, at: Date.now(), list: attendSnap.docs.map(d => d.data()) };
+  }
   // studentId_date → true
   const attendMap = new Set();
-  attendSnap.docs.forEach(d => {
-    const data = d.data();
+  window._weeklyAttendCache.list.forEach(data => {
     attendMap.add(`${data.studentId}_${data.date}`);
   });
 

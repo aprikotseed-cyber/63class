@@ -1,22 +1,22 @@
 // realtime.js — 교사 데이터 로드, 알림 큐, Firestore 실시간 리스너
-import { state } from './state.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
 import {
   collection, db, doc, getDocs, limit, onSnapshot, orderBy, query, updateDoc, where
-} from './firebase.js?v=20261202c';
-import { closeModal, openModal, showToast } from './core.js?v=20261202c';
-import { renderShopPage } from './shop.js?v=20261202c';
-import { renderDashboard } from './dashboard.js?v=20261202c';
-import { renderStudentList } from './students.js?v=20261202c';
-import { renderExchanges, renderStudentPendingExchanges } from './exchanges.js?v=20261202c';
-import { renderMessages } from './messages.js?v=20261202c';
-import { renderStudentHome, renderTeacherHome } from './home.js?v=20261202c';
-import { renderInventoryDecor } from './frames.js?v=20261202c';
+} from './firebase.js?v=20261203a';
+import { closeModal, openModal, showToast } from './core.js?v=20261203a';
+import { renderShopPage } from './shop.js?v=20261203a';
+import { renderDashboard } from './dashboard.js?v=20261203a';
+import { renderStudentList } from './students.js?v=20261203a';
+import { renderExchanges, renderStudentPendingExchanges } from './exchanges.js?v=20261203a';
+import { renderMessages } from './messages.js?v=20261203a';
+import { renderStudentHome, renderTeacherHome } from './home.js?v=20261203a';
+import { renderInventoryDecor } from './frames.js?v=20261203a';
 import {
   inventoryRewardCategory, renderDecorShop, renderInventoryAvatar, renderInventoryTitles
-} from './inventory.js?v=20261202c';
-import { renderStudentSettings } from './profile.js?v=20261202c';
-import { renderMyPoints } from './points.js?v=20261202c';
-import { renderInventoryPet } from './pets.js?v=20261202c';
+} from './inventory.js?v=20261203a';
+import { renderStudentSettings } from './profile.js?v=20261203a';
+import { renderMyPoints } from './points.js?v=20261203a';
+import { renderInventoryPet } from './pets.js?v=20261203a';
 
 // ===== 데이터 로드 =====
 // reloadStudents / reloadRewards / reloadExchanges는
@@ -65,6 +65,7 @@ window.confirmNoticePopup = function() {
 
 const TEACHER_MESSAGES_LISTEN_LIMIT = 400; // 읽기 비용 상한: 반 전체 쪽지를 매번 처음부터 전부 읽지 않도록 최근 N건만 실시간 구독
                                             // (오래된 개별 대화 전체 내역은 teacherSelectThread에서 그때그때 1회 조회)
+const STUDENT_MESSAGES_LISTEN_LIMIT = 60; // 학생: 로그인할 때마다 내 쪽지 전체(출석 한 마디 포함, 계속 늘어남)를 읽지 않게 최근 60개만
 export function listenMessages() {
   if (state.unsubMessages) state.unsubMessages();
 
@@ -73,7 +74,7 @@ export function listenMessages() {
 
   const q = myRole === 'teacher'
     ? query(collection(db, 'messages'), orderBy('createdAt', 'desc'), limit(TEACHER_MESSAGES_LISTEN_LIMIT))
-    : query(collection(db, 'messages'), where('studentId', '==', myUid), orderBy('createdAt', 'desc'));
+    : query(collection(db, 'messages'), where('studentId', '==', myUid), orderBy('createdAt', 'desc'), limit(STUDENT_MESSAGES_LISTEN_LIMIT));
 
   state.unsubMessages = onSnapshot(q, async snap => {
     state.messages = snap.docs.map(d => ({ id: d.id, ...d.data() }));

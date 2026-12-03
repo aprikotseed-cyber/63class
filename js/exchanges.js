@@ -1,13 +1,13 @@
 // exchanges.js — 보상 교환 신청 관리
-import { state } from './state.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc
-} from './firebase.js?v=20261202c';
-import { showToast } from './core.js?v=20261202c';
-import { formatTime } from './level.js?v=20261202c';
-import { reloadStudents } from './realtime.js?v=20261202c';
-import { renderDashboard } from './dashboard.js?v=20261202c';
-import { renderStudentHome } from './home.js?v=20261202c';
+} from './firebase.js?v=20261203a';
+import { showToast } from './core.js?v=20261203a';
+import { formatTime } from './level.js?v=20261203a';
+import { reloadStudents } from './realtime.js?v=20261203a';
+import { renderDashboard } from './dashboard.js?v=20261203a';
+import { renderStudentHome } from './home.js?v=20261203a';
 
 // ===== 교환 신청 관리 =====
 export function renderExchanges() {
