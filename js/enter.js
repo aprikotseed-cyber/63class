@@ -1,22 +1,22 @@
 // enter.js — 로그인 후 앱 진입, 대기 중 알림 확인, 로그아웃
-import { state } from './state.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
 import {
   auth, collection, db, deleteDoc, doc, getDocs, onSnapshot, query, signOut, updateDoc, where
-} from './firebase.js?v=20261202b';
-import { getCfgTeacher, getMyStudentData, loadMyTitleInventory } from './core.js?v=20261202b';
-import { resetAutoLogoutTimer } from './auth.js?v=20261202b';
-import { loadSiteSettings } from './site-config.js?v=20261202b';
+} from './firebase.js?v=20261202c';
+import { getCfgTeacher, getMyStudentData, loadMyTitleInventory } from './core.js?v=20261202c';
+import { resetAutoLogoutTimer } from './auth.js?v=20261202c';
+import { loadSiteSettings } from './site-config.js?v=20261202c';
 import {
   listenExchanges, listenMessages, listenRewards, listenStudents, pushNotif
-} from './realtime.js?v=20261202b';
-import { renderStudentPendingExchanges } from './exchanges.js?v=20261202b';
-import { loadAttendPoint } from './attendance.js?v=20261202b';
-import { checkMissedRoles } from './roles.js?v=20261202b';
-import { escapeHtml } from './board.js?v=20261202b';
-import { updateQuizDungeonBadge } from './quiz-dungeon.js?v=20261202b';
-import { initStudentAvatar } from './avatar.js?v=20261202b';
-import { stopWatchingClosure, watchClosure } from './closure.js?v=20261202b';
-import { flushUsage, startUsageMeter } from './usage-meter.js?v=20261202b';
+} from './realtime.js?v=20261202c';
+import { renderStudentPendingExchanges } from './exchanges.js?v=20261202c';
+import { loadAttendPoint } from './attendance.js?v=20261202c';
+import { checkMissedRoles } from './roles.js?v=20261202c';
+import { escapeHtml } from './board.js?v=20261202c';
+import { updateQuizDungeonBadge } from './quiz-dungeon.js?v=20261202c';
+import { initStudentAvatar } from './avatar.js?v=20261202c';
+import { stopWatchingClosure, watchClosure } from './closure.js?v=20261202c';
+import { flushUsage, startUsageMeter } from './usage-meter.js?v=20261202c';
 
 // ===== 앱 진입 =====
 export async function enterApp() {

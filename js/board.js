@@ -1,11 +1,11 @@
 // board.js — 자유게시판
-import { state } from './state.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
 import {
   addDoc, arrayUnion, collection, db, deleteDoc, doc, getDoc, getDocFromServer, getDocs, increment,
   getCount, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where
-} from './firebase.js?v=20261202b';
-import { closeModal, getCfgTeacher, getMyStudentData, openModal, showToast } from './core.js?v=20261202b';
-import { formatTime } from './level.js?v=20261202b';
+} from './firebase.js?v=20261202c';
+import { closeModal, getCfgTeacher, getMyStudentData, openModal, showToast } from './core.js?v=20261202c';
+import { formatTime } from './level.js?v=20261202c';
 
 // ===== 자유게시판 (실명, 글쓰기+댓글) =====
 const BOARD_PAGE_SIZE = 10;   // 한 페이지에 보여줄 글 수

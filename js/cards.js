@@ -1,17 +1,17 @@
 // cards.js — 칭찬/벌점 카드 관리·부여·내역·회수
-import { state } from './state.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, getDocFromServer, getDocs, increment, limit,
   orderBy, query, serverTimestamp, updateDoc, where
-} from './firebase.js?v=20261202b';
-import { RANK_NAMES, closeModal, getRankIdx, openModal, showToast } from './core.js?v=20261202b';
-import { formatTime } from './level.js?v=20261202b';
-import { discountHtml } from './shop.js?v=20261202b';
-import { reloadRewards, reloadStudents } from './realtime.js?v=20261202b';
-import { renderDashboard } from './dashboard.js?v=20261202b';
-import { makeAbilityTags } from './titles.js?v=20261202b';
-import { buildCharHtml } from './avatar.js?v=20261202b';
-import { fadePanel } from './ui.js?v=20261202b';
+} from './firebase.js?v=20261202c';
+import { RANK_NAMES, closeModal, getRankIdx, openModal, showToast } from './core.js?v=20261202c';
+import { formatTime } from './level.js?v=20261202c';
+import { discountHtml } from './shop.js?v=20261202c';
+import { reloadRewards, reloadStudents } from './realtime.js?v=20261202c';
+import { renderDashboard } from './dashboard.js?v=20261202c';
+import { makeAbilityTags } from './titles.js?v=20261202c';
+import { buildCharHtml } from './avatar.js?v=20261202c';
+import { fadePanel } from './ui.js?v=20261202c';
 
 export let praiseCards = [];
 let currentCardTab = 'praise';

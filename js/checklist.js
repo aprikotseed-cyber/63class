@@ -1,14 +1,14 @@
 // checklist.js — 체크표 시스템
-import { state } from './state.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
 import {
   addDoc, collection, db, deleteDoc, doc, getDocFromServer, getDocs, increment, limit, orderBy,
   query, serverTimestamp, updateDoc, where
-} from './firebase.js?v=20261202b';
-import { closeModal, openModal, showToast } from './core.js?v=20261202b';
-import { checkAndGrantRankUp } from './level.js?v=20261202b';
-import { reloadStudents } from './realtime.js?v=20261202b';
-import { renderDashboard } from './dashboard.js?v=20261202b';
-import { praiseCards, reloadPraiseCards } from './cards.js?v=20261202b';
+} from './firebase.js?v=20261202c';
+import { closeModal, openModal, showToast } from './core.js?v=20261202c';
+import { checkAndGrantRankUp } from './level.js?v=20261202c';
+import { reloadStudents } from './realtime.js?v=20261202c';
+import { renderDashboard } from './dashboard.js?v=20261202c';
+import { praiseCards, reloadPraiseCards } from './cards.js?v=20261202c';
 
 // 초기 config 설정 확인
 

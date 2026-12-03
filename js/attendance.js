@@ -1,11 +1,11 @@
 // attendance.js — 출석 체크, 주간 출석 현황
-import { state } from './state.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
 import {
-  addDoc, collection, db, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc,
+  addDoc, collection, db, doc, getCount, getDoc, getDocs, increment, query, serverTimestamp, setDoc,
   updateDoc, where
-} from './firebase.js?v=20261202b';
-import { closeModal, openModal, showToast } from './core.js?v=20261202b';
-import { loadBanner } from './home.js?v=20261202b';
+} from './firebase.js?v=20261202c';
+import { closeModal, openModal, showToast } from './core.js?v=20261202c';
+import { loadBanner } from './home.js?v=20261202c';
 
 // ===== 출석 체크 (학생) =====
 export function getTodayStr() {
@@ -48,8 +48,9 @@ window.openAttendCheck = async function() {
   // 누적 출석 횟수 계산
   const badge = document.getElementById('attendCountBadge');
   if (badge) {
-    const snap = await getDocs(query(collection(db,'attendance'), where('studentId','==',state.currentUser.uid)));
-    badge.textContent = `${snap.size}회`;
+    // 출석 기록을 다 읽지 않고 개수만 물어봐요 (읽기 1번)
+    const n = await getCount(query(collection(db,'attendance'), where('studentId','==',state.currentUser.uid)));
+    badge.textContent = `${n}회`;
   }
   openModal('attendCheckModal');
 };

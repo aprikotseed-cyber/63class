@@ -1,19 +1,19 @@
 // home.js — 홈 화면(간판, 교사/학생 랭킹)
-import { state } from './state.js?v=20261202b';
-import { getCfgSite, loadEquippedInventories } from './core.js?v=20261202b';
-import { calcLevel } from './level.js?v=20261202b';
-import { reloadStudents } from './realtime.js?v=20261202b';
-import { renderStudentPendingExchanges } from './exchanges.js?v=20261202b';
-import { getTodayStr, updateAttendBtn } from './attendance.js?v=20261202b';
-import { renderTodayRolesBox } from './roles.js?v=20261202b';
-import { updateBoardBadge } from './board.js?v=20261202b';
-import { updateDungeonBadge, updateMyRolesBadge } from './dungeon.js?v=20261202b';
-import { FRAME_DATA, loadCustomFrames } from './frames.js?v=20261202b';
-import { getTitleBadgeHtml, reloadTitles, titles } from './titles.js?v=20261202b';
-import { buildCharHtml, getStudentChar, loadAvatarItemList } from './avatar.js?v=20261202b';
-import { loadNotice } from './notice.js?v=20261202b';
-import { updateFloatingCheckBtn } from './checklist.js?v=20261202b';
-import { loadPetList } from './pets.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
+import { getCfgSite, loadEquippedInventories } from './core.js?v=20261202c';
+import { calcLevel } from './level.js?v=20261202c';
+import { reloadStudents } from './realtime.js?v=20261202c';
+import { renderStudentPendingExchanges } from './exchanges.js?v=20261202c';
+import { getTodayStr, updateAttendBtn } from './attendance.js?v=20261202c';
+import { renderTodayRolesBox } from './roles.js?v=20261202c';
+import { updateBoardBadge } from './board.js?v=20261202c';
+import { updateDungeonBadge, updateMyRolesBadge } from './dungeon.js?v=20261202c';
+import { FRAME_DATA, loadCustomFrames } from './frames.js?v=20261202c';
+import { getTitleBadgeHtml, reloadTitles, titles } from './titles.js?v=20261202c';
+import { buildCharHtml, getStudentChar, loadAvatarItemList } from './avatar.js?v=20261202c';
+import { loadNotice } from './notice.js?v=20261202c';
+import { updateFloatingCheckBtn } from './checklist.js?v=20261202c';
+import { loadPetList } from './pets.js?v=20261202c';
 
 // ===== 간판 데이터 로드 =====
 export async function loadBanner(isTeacher) {

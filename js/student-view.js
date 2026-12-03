@@ -1,6 +1,6 @@
 // student-view.js — 교사의 학생 뷰 전환
-import { state } from './state.js?v=20261202b';
-import { showToast } from './core.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
+import { showToast } from './core.js?v=20261202c';
 
 // ===== 👁️ 학생 뷰 전환 =====
 let _teacherUserBackup = null;

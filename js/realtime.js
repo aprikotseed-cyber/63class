@@ -1,22 +1,22 @@
 // realtime.js — 교사 데이터 로드, 알림 큐, Firestore 실시간 리스너
-import { state } from './state.js?v=20261202b';
+import { state } from './state.js?v=20261202c';
 import {
   collection, db, doc, getDocs, limit, onSnapshot, orderBy, query, updateDoc, where
-} from './firebase.js?v=20261202b';
-import { closeModal, openModal, showToast } from './core.js?v=20261202b';
-import { renderShopPage } from './shop.js?v=20261202b';
-import { renderDashboard } from './dashboard.js?v=20261202b';
-import { renderStudentList } from './students.js?v=20261202b';
-import { renderExchanges, renderStudentPendingExchanges } from './exchanges.js?v=20261202b';
-import { renderMessages } from './messages.js?v=20261202b';
-import { renderStudentHome, renderTeacherHome } from './home.js?v=20261202b';
-import { renderInventoryDecor } from './frames.js?v=20261202b';
+} from './firebase.js?v=20261202c';
+import { closeModal, openModal, showToast } from './core.js?v=20261202c';
+import { renderShopPage } from './shop.js?v=20261202c';
+import { renderDashboard } from './dashboard.js?v=20261202c';
+import { renderStudentList } from './students.js?v=20261202c';
+import { renderExchanges, renderStudentPendingExchanges } from './exchanges.js?v=20261202c';
+import { renderMessages } from './messages.js?v=20261202c';
+import { renderStudentHome, renderTeacherHome } from './home.js?v=20261202c';
+import { renderInventoryDecor } from './frames.js?v=20261202c';
 import {
   inventoryRewardCategory, renderDecorShop, renderInventoryAvatar, renderInventoryTitles
-} from './inventory.js?v=20261202b';
-import { renderStudentSettings } from './profile.js?v=20261202b';
-import { renderMyPoints } from './points.js?v=20261202b';
-import { renderInventoryPet } from './pets.js?v=20261202b';
+} from './inventory.js?v=20261202c';
+import { renderStudentSettings } from './profile.js?v=20261202c';
+import { renderMyPoints } from './points.js?v=20261202c';
+import { renderInventoryPet } from './pets.js?v=20261202c';
 
 // ===== 데이터 로드 =====
 // reloadStudents / reloadRewards / reloadExchanges는
@@ -114,6 +114,9 @@ export function listenStudents() {
       try { window._onMyStudentDoc?.(me); } catch (e) { console.warn(e); } // 새 카드 알림 등
       // students 배열에서 내 정보만 업데이트
       const idx = state.students.findIndex(s => s.id === state.currentUser.uid);
+      // 포인트가 바뀌었으면 포인트 내역을 다음에 새로 읽기
+      const prev = idx >= 0 ? state.students[idx] : null;
+      if (prev && (prev.points !== me.points || prev.accumulatedPoints !== me.accumulatedPoints)) window._myHistory = null;
       if (idx >= 0) state.students[idx] = me;
       else state.students.push(me);
       // avatarEquipped 동기화

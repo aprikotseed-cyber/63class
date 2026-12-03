@@ -25,3 +25,4 @@
 - 반 전체 보관함(titleInventory·frameInventory)을 통째로 읽지 않아요. 장착 칭호·프레임은 `loadEquippedInventories()`(문서 이름 `학생ID_아이템ID`로 그것만), 내 칭호는 `loadMyTitleInventory()`, 칭호별 보유 인원은 `getTitleOwnerCounts()`(개수 질의) — 모두 core.js, 캐시는 `window._titleCache` (바뀌면 null).
 - 개수만 필요하면 `getCount(query)` (js/firebase.js, 1,000개까지 읽기 1번). 게시판은 30개씩 나눠 읽고 전체 글 수는 getCount.
 - 읽기 사용량 기록: js/usage-meter.js 가 `usageStats/{날짜}` 에 몇 분마다 더해 둠 → 선생님 설정 "📊 읽기 사용량"에서 확인.
+- 포인트 내역(history)은 포인트가 바뀌었을 때만 다시 읽어요 (realtime.js 가 `window._myHistory = null`). 색인(history: studentId+createdAt↓)이 없으면 전체를 읽으므로 그때는 10분에 한 번만.
