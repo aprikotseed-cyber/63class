@@ -1,16 +1,16 @@
 // roles.js — 1인1역 시스템
-import { state } from './state.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
 import {
-  addDoc, collection, db, deleteDoc, doc, getDoc, getDocs, increment, limit, onSnapshot, orderBy,
+  addDoc, collection, db, deleteDoc, doc, getCount, getDoc, getDocs, increment, limit, onSnapshot, orderBy,
   query, serverTimestamp, setDoc, updateDoc, where
-} from './firebase.js?v=20261202c';
-import { closeModal, openModal, showToast } from './core.js?v=20261202c';
-import { formatTime } from './level.js?v=20261202c';
-import { reloadStudents } from './realtime.js?v=20261202c';
-import { renderDashboard } from './dashboard.js?v=20261202c';
-import { getTodayStr } from './attendance.js?v=20261202c';
-import { buildStudentAuctionHtml } from './role-auction.js?v=20261202c';
-import { getCurrentWeekKey } from './books.js?v=20261202c';
+} from './firebase.js?v=20261203a';
+import { closeModal, openModal, showToast } from './core.js?v=20261203a';
+import { formatTime } from './level.js?v=20261203a';
+import { reloadStudents } from './realtime.js?v=20261203a';
+import { renderDashboard } from './dashboard.js?v=20261203a';
+import { getTodayStr } from './attendance.js?v=20261203a';
+import { buildStudentAuctionHtml } from './role-auction.js?v=20261203a';
+import { getCurrentWeekKey } from './books.js?v=20261203a';
 
 // ===== 1인1역 시스템 =====
 export const DAY_NAMES = ['','월','화','수','목','금','토','일'];
@@ -696,7 +696,7 @@ window.confirmRoleStatus = async function() {
     closeModal('roleStatusModal');
     showToast(`${studentName} · ${roleName} 상태 변경 완료`);
     _renderRoleManageContent();
-    renderTodayRolesBox();
+    renderTodayRolesBox(true);
   } catch(e) { showToast('오류: ' + e.message); }
 };
 
@@ -853,7 +853,7 @@ window.approveRoleLog = async function(logId) {
   showToast(`${item.studentName} 수행 승인 ✅`);
   removeRoleRequestItem(logId, () => {
     _renderRoleManageContent();
-    renderTodayRolesBox();
+    renderTodayRolesBox(true);
   });
 };
 
@@ -1080,11 +1080,13 @@ window.confirmRoleSubmit = async function() {
   showToast('수행 요청을 보냈어요! 선생님 승인을 기다려요 ⏳');
   _pendingRoleSubmit = null;
   renderMyRolesPage();
-  renderTodayRolesBox();
+  renderTodayRolesBox(true);
 };
 
 // ─── 학생 홈 오늘의 1인1역 박스 ───
-export async function renderTodayRolesBox() {
+// 오늘 1인1역 기록: 홈을 다시 그릴 때마다 읽지 않게 2분 동안 기억해요 (역할을 바꾼 직후엔 force 로 새로 읽기)
+let _todayLogCache = null;
+export async function renderTodayRolesBox(force = false) {
   const isTeacher = state.currentUser?.role === 'teacher';
   const boxId = isTeacher ? 'teacherTodayRoleBox' : 'studentTodayRoleBox';
   const box = document.getElementById(boxId);
@@ -1094,9 +1096,12 @@ export async function renderTodayRolesBox() {
   const todayStr = getTodayStr();
   const todayRoles = roles.filter(r => (r.days||[]).includes(todayDow));
   if (!todayRoles.length) { box.style.display = 'none'; return; }
-  const logSnap = await getDocs(query(collection(db,'roleLogs'), where('date','==',todayStr)));
+  if (force || !_todayLogCache || _todayLogCache.date !== todayStr || Date.now() - _todayLogCache.at > 2 * 60 * 1000) {
+    const logSnap = await getDocs(query(collection(db,'roleLogs'), where('date','==',todayStr)));
+    _todayLogCache = { date: todayStr, at: Date.now(), list: logSnap.docs.map(d => d.data()) };
+  }
   const logMap = {};
-  logSnap.docs.forEach(d=>{ const data=d.data(); logMap[`${data.studentId}_${data.roleId}`]=data.status; });
+  _todayLogCache.list.forEach(data=>{ logMap[`${data.studentId}_${data.roleId}`]=data.status; });
 
   const STATUS_LABEL = {
     approved:'✅완료', done:'✅수행', absent:'🏥결석', holiday:'🎌공휴일', none:'— 미수행', pending:'⏳대기'
@@ -1156,12 +1161,12 @@ window.openAttendanceModal = async function() {
   // 오늘 출석 + 누적 횟수를 세션 캐시로
   if (!window._attendCache) window._attendCache = {};
   if (!window._attendCache.counts) {
-    const allAttendSnap = await getDocs(collection(db, 'attendance'));
+    // 반 전체 출석 기록(수천 개)을 다 읽지 않고, 학생마다 개수만 물어봐요 (학생 1명당 읽기 1번)
     window._attendCache.counts = {};
-    allAttendSnap.docs.forEach(d => {
-      const sid = d.data().studentId;
-      if (sid) window._attendCache.counts[sid] = (window._attendCache.counts[sid] || 0) + 1;
-    });
+    await Promise.all(sortedStudents.map(async s => {
+      try { window._attendCache.counts[s.id] = await getCount(query(collection(db, 'attendance'), where('studentId', '==', s.id))); }
+      catch (e) { window._attendCache.counts[s.id] = 0; }
+    }));
   }
   const attendCountMap = window._attendCache.counts;
 

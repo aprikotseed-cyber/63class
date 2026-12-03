@@ -1,12 +1,12 @@
 // points.js — 학생: 내 포인트
-import { state } from './state.js?v=20261202c';
-import { collection, db, getCount, getDocs, limit, orderBy, query, where } from './firebase.js?v=20261202c';
-import { calcLevel, formatTime, getAbilityRank } from './level.js?v=20261202c';
-import { reloadStudents } from './realtime.js?v=20261202c';
-import { getMyStudentData, loadEquippedInventories } from './core.js?v=20261202c';
-import { FRAME_DATA } from './frames.js?v=20261202c';
-import { getTitleBadgeHtml } from './titles.js?v=20261202c';
-import { buildCharHtml } from './avatar.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
+import { collection, db, getCount, getDocs, limit, orderBy, query, where } from './firebase.js?v=20261203a';
+import { calcLevel, formatTime, getAbilityRank } from './level.js?v=20261203a';
+import { reloadStudents } from './realtime.js?v=20261203a';
+import { getMyStudentData, loadEquippedInventories } from './core.js?v=20261203a';
+import { FRAME_DATA } from './frames.js?v=20261203a';
+import { getTitleBadgeHtml } from './titles.js?v=20261203a';
+import { buildCharHtml } from './avatar.js?v=20261203a';
 
 // ===== 학생: 내 포인트 =====
 export async function renderMyPoints() {
@@ -314,6 +314,7 @@ export async function renderMyPoints() {
         const _hSnap = await getDocs(query(collection(db, 'history'), where('studentId', '==', state.currentUser.uid), orderBy('createdAt', 'desc'), limit(10)));
         window._myHistory = _hSnap.docs.map(d => d.data());
       } catch (e) {
+        if (e?.code === 'failed-precondition') window._histNoIndex = true; // 읽기 사용량 화면에 "색인 없음" 표시
         if (e?.code === 'failed-precondition') console.warn('포인트 내역 색인이 없어 전체를 읽어요. 콘솔 링크로 색인을 만들면 읽기가 줄어요:', e.message);
         const _hSnap = await getDocs(query(collection(db, 'history'), where('studentId', '==', state.currentUser.uid)));
         window._myHistory = _hSnap.docs.map(d => d.data());

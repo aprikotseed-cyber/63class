@@ -1,23 +1,23 @@
 // inventory.js — 내 보관함 (보상·칭호·꾸미기·아바타)
-import { state } from './state.js?v=20261202c';
+import { state } from './state.js?v=20261203a';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp,
   setDoc, updateDoc, where
-} from './firebase.js?v=20261202c';
+} from './firebase.js?v=20261203a';
 import {
   GRADE_ORDER, closeModal, getMyExchanges, getMyStudentData, patchMyExchange, getTitleOwnerCounts, loadMyTitleInventory, openModal, showToast
-} from './core.js?v=20261202c';
-import { formatTime } from './level.js?v=20261202c';
-import { renderStudentHome } from './home.js?v=20261202c';
-import { initFrameGrids, loadCustomFrames, renderInventoryDecor } from './frames.js?v=20261202c';
-import { GRADE_POINTS, getTitleBadgeHtml, reloadTitles, titles } from './titles.js?v=20261202c';
+} from './core.js?v=20261203a';
+import { formatTime } from './level.js?v=20261203a';
+import { renderStudentHome } from './home.js?v=20261203a';
+import { initFrameGrids, loadCustomFrames, renderInventoryDecor } from './frames.js?v=20261203a';
+import { GRADE_POINTS, getTitleBadgeHtml, reloadTitles, titles } from './titles.js?v=20261203a';
 import {
   AVATAR_CATS, AVATAR_CAT_ICONS, AVATAR_MANNEQUIN, avatarInventory, avatarItemImg, avatarItemList,
   loadAvatarEquipped, loadAvatarInventory, loadAvatarItemList
-} from './avatar.js?v=20261202c';
-import { AVATAR_LAYER_ORDER } from './avatar-shop.js?v=20261202c';
-import { renderStudentSettings } from './profile.js?v=20261202c';
-import { renderMyPoints } from './points.js?v=20261202c';
+} from './avatar.js?v=20261203a';
+import { AVATAR_LAYER_ORDER } from './avatar-shop.js?v=20261203a';
+import { renderStudentSettings } from './profile.js?v=20261203a';
+import { renderMyPoints } from './points.js?v=20261203a';
 
 // ===== 내 보관함: 아바타 탭 =====
 export async function renderInventoryAvatar() {
@@ -541,7 +541,7 @@ window.filterInventoryReward = async function(category, btn) {
   if (stationeryList) stationeryList.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">불러오는 중...</div>';
   try {
     // (읽기 절약) 실시간으로 받고 있는 내 신청 목록에서 승인/사용된 것만
-    const myEx = (await getMyExchanges()).filter(ex => ['approved', 'used'].includes(ex.status));
+    const myEx = (await getMyExchanges({ withUsed: true })).filter(ex => ['approved', 'used'].includes(ex.status));
     const snap = { docs: myEx.map(ex => ({ id: ex.id, data: () => ex })) };
     const rewardsSnap = await getDocs(collection(db, 'rewards'));
     const rewardCatMap = {};
