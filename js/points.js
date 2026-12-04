@@ -1,12 +1,12 @@
 // points.js — 학생: 내 포인트
-import { state } from './state.js?v=20261204b';
-import { collection, db, getCount, getDocs, limit, orderBy, query, where } from './firebase.js?v=20261204b';
-import { calcLevel, formatTime, getAbilityRank } from './level.js?v=20261204b';
-import { reloadStudents } from './realtime.js?v=20261204b';
-import { getMyStudentData, loadEquippedInventories } from './core.js?v=20261204b';
-import { FRAME_DATA } from './frames.js?v=20261204b';
-import { getTitleBadgeHtml } from './titles.js?v=20261204b';
-import { buildCharHtml } from './avatar.js?v=20261204b';
+import { state } from './state.js?v=20261204c';
+import { collection, db, getCount, getDocs, limit, orderBy, query, where } from './firebase.js?v=20261204c';
+import { calcLevel, formatTime, getAbilityRank } from './level.js?v=20261204c';
+import { reloadStudents } from './realtime.js?v=20261204c';
+import { getMyStudentData, loadEquippedInventories } from './core.js?v=20261204c';
+import { FRAME_DATA } from './frames.js?v=20261204c';
+import { getTitleBadgeHtml } from './titles.js?v=20261204c';
+import { buildCharHtml } from './avatar.js?v=20261204c';
 
 // ===== 학생: 내 포인트 =====
 export async function renderMyPoints() {

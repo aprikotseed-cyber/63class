@@ -1,20 +1,20 @@
 // titles.js — 칭호 시스템 (목록·관리·회수·선물·장착)
-import { state } from './state.js?v=20261204b';
+import { state } from './state.js?v=20261204c';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, getDocFromServer, getDocs, increment, limit,
   orderBy, query, serverTimestamp, setDoc, updateDoc, where
-} from './firebase.js?v=20261204b';
+} from './firebase.js?v=20261204c';
 import {
   GRADE_LABELS, GRADE_ORDER, closeModal, getMyStudentData, loadTitleDeletedCache,
   getTitleOwnerCounts, loadMyTitleInventory, openModal, showToast
-} from './core.js?v=20261204b';
-import { checkAndGrantRankUp } from './level.js?v=20261204b';
-import { reloadStudents } from './realtime.js?v=20261204b';
-import { renderDashboard } from './dashboard.js?v=20261204b';
-import { initFrameGrids, loadCustomFrames, renderFrameGrid } from './frames.js?v=20261204b';
-import { buildCharHtml, renderAvatarManage } from './avatar.js?v=20261204b';
-import { renderStudentSettings } from './profile.js?v=20261204b';
-import { renderPetManageGrid } from './pets.js?v=20261204b';
+} from './core.js?v=20261204c';
+import { checkAndGrantRankUp } from './level.js?v=20261204c';
+import { reloadStudents } from './realtime.js?v=20261204c';
+import { renderDashboard } from './dashboard.js?v=20261204c';
+import { initFrameGrids, loadCustomFrames, renderFrameGrid } from './frames.js?v=20261204c';
+import { buildCharHtml, renderAvatarManage } from './avatar.js?v=20261204c';
+import { renderStudentSettings } from './profile.js?v=20261204c';
+import { renderPetManageGrid } from './pets.js?v=20261204c';
 
 export async function renderTitlesPage() {
   const isTeacher = state.currentUser?.role === 'teacher';

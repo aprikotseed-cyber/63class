@@ -26,3 +26,4 @@
 - 개수만 필요하면 `getCount(query)` (js/firebase.js, 1,000개까지 읽기 1번). 게시판은 30개씩 나눠 읽고 전체 글 수는 getCount.
 - 읽기 사용량 기록: js/usage-meter.js 가 `usageStats/{날짜}` 에 몇 분마다 더해 둠 → 선생님 설정 "📊 읽기 사용량"에서 확인.
 - 포인트 내역(history)은 포인트가 바뀌었을 때만 다시 읽어요 (realtime.js 가 `window._myHistory = null`). 색인(history: studentId+createdAt↓)이 없으면 전체를 읽으므로 그때는 10분에 한 번만.
+- 1인1역 경매 (js/role-auction.js): 한 학생의 모든 역할 입찰 합계 ≤ 보유 포인트 (placeRoleBid 트랜잭션이 다른 역할 roleBids 를 읽어 검사, 오류 TOTAL). 입찰 때 포인트는 안 빠지고 확정 때 낙찰 역할 금액만 차감.
