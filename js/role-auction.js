@@ -1,12 +1,12 @@
 // role-auction.js — 1인1역 경매
-import { state } from './state.js?v=20261203a';
+import { state } from './state.js?v=20261204b';
 import {
   addDoc, collection, db, doc, getDoc, getDocs, increment, query, serverTimestamp, updateDoc,
   where
-} from './firebase.js?v=20261203a';
-import { getMyStudentData, openModal, showToast } from './core.js?v=20261203a';
-import { DAY_NAMES, loadRoles, renderRoleManagePage, roles } from './roles.js?v=20261203a';
-import { escapeHtml } from './board.js?v=20261203a';
+} from './firebase.js?v=20261204b';
+import { getMyStudentData, openModal, showToast } from './core.js?v=20261204b';
+import { DAY_NAMES, loadRoles, renderRoleManagePage, roles } from './roles.js?v=20261204b';
+import { escapeHtml } from './board.js?v=20261204b';
 
 // ===== 1인1역 경매 =====
 // 규칙: 입찰해도 포인트는 빠지지 않고, 확정(낙찰) 시 낙찰된 역할의 금액만 차감(소멸). 한 학생은 한 역할만 낙찰.
@@ -186,21 +186,98 @@ window.createRoleAuction = async function() {
   } catch (e) { showToast('오류: ' + e.message); }
 };
 
-function _auctionBidRowsHtml(a, bids) {
-  return a.roles.map(c => {
-    const list = bids.filter(b => b.roleId === c.roleId).sort((x, y) => y.amount - x.amount);
-    const rows = list.map((b, i) => {
-      const s = state.students.find(x => x.id === b.studentId);
-      const low = s && b.amount > (s.points || 0);
-      return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;${low ? 'color:#ef4444;' : ''}">
-        <span>${i + 1}. ${_auctionStudentLabel(b.studentId, b.studentName, b.studentNumber)}${low ? ' ⚠️ 포인트 부족' : ''}</span>
-        <strong>${_fmtN(b.amount)}🪙</strong></div>`;
-    }).join('') || '<div style="font-size:12px;color:var(--text-muted);">아직 입찰이 없어요</div>';
-    return `<div style="padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;">
-      <div style="font-size:13px;font-weight:700;margin-bottom:6px;">${escapeHtml(c.emoji)} ${escapeHtml(c.name)}
-        <span style="font-size:11px;font-weight:600;color:var(--text-muted);margin-left:6px;">모집 ${c.slots}명 · 최저 ${_fmtN(c.minBid)}🪙 · 입찰 ${list.length}건</span></div>
-      ${rows}</div>`;
-  }).join('');
+// ── 입찰 현황 (교사): 역할별 표 / 학생별 표, 낙찰 예상까지 한눈에 ──
+let _aucView = 'role';
+window.setAuctionView = function(v) { _aucView = v; renderRoleAuctionAdmin(true); }; // 다시 읽지 않고 그리기만
+const _TH = 'padding:6px 8px;font-size:11px;font-weight:700;color:var(--text-secondary);border-bottom:2px solid var(--border);white-space:nowrap;';
+const _TD = 'padding:7px 8px;font-size:13px;border-bottom:1px solid var(--border);';
+const _tag = (txt, bg, fg) => `<span style="display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${bg};color:${fg};white-space:nowrap;">${txt}</span>`;
+
+// 입찰 1건의 예상 결과 표시
+function _bidStatus(b, st, winBids, pendIds, wonRole) {
+  const ex = st.excluded.find(x => x.id === b.id);
+  if (ex) return _tag('⚠️ ' + escapeHtml(ex.reason), '#fee2e2', '#b91c1c');
+  if (pendIds.has(b.id)) return _tag('⚖️ 동점', '#ffedd5', '#c2410c');
+  if (winBids.has(b.id)) return _tag('🏆 낙찰 예상', '#dcfce7', '#15803d');
+  if (wonRole[b.studentId]) return _tag('다른 역할 낙찰 예상', '#f1f5f9', '#64748b');
+  return _tag('탈락 예상', '#f1f5f9', '#64748b');
+}
+
+function _auctionBidBoardHtml(a, bids) {
+  // 동점이 있어도 나머지 결과를 보여 주려고, 동점은 임시로 하나를 골라 계속 계산해요 (표시는 "동점")
+  let picks = [..._auctionPicks];
+  let st = _auctionSettlement(a, bids, picks);
+  const pendIds = new Set();
+  for (let g = 0; st.pending && g < 100; g++) {
+    st.pending.forEach(x => pendIds.add(x.id));
+    picks = [...picks, st.pending[0].id];
+    st = _auctionSettlement(a, bids, picks);
+  }
+  const winBids = new Set(st.assignments.filter(w => !pendIds.has(w.id)).map(w => w.id));
+  st = { ...st, pending: pendIds.size ? [...pendIds] : null };
+  const wonRole = {}; st.assignments.filter(w => winBids.has(w.id)).forEach(w => { wonRole[w.studentId] = w.roleId; });
+  const roleOf = id => a.roles.find(r => r.roleId === id);
+  const pts = sid => state.students.find(x => x.id === sid)?.points || 0;
+  const visible = state.students.filter(s => !s.hidden).sort((x, y) => (x.number || 999) - (y.number || 999));
+  const bidders = new Set(bids.map(b => b.studentId));
+  const noBid = visible.filter(s => !bidders.has(s.id));
+
+  const summary = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+    ${_tag(`참여 ${bidders.size} / ${visible.length}명`, '#e0f2fe', '#0369a1')}
+    ${_tag(`입찰 ${bids.length}건`, '#ede9fe', '#6d28d9')}
+    ${_tag(`낙찰 예상 ${winBids.size}명`, '#dcfce7', '#15803d')}
+    ${st.pending ? _tag(`⚖️ 동점 ${st.pending.length}건 (마감 후 선생님이 결정)`, '#ffedd5', '#c2410c') : ''}
+  </div>`;
+  const btn = (v, label) => `<button class="btn btn-sm ${_aucView === v ? 'btn-primary' : 'btn-secondary'}" onclick="setAuctionView('${v}')">${label}</button>`;
+  const tabs = `<div style="display:flex;gap:6px;margin-bottom:10px;">${btn('role', '📋 역할별')}${btn('student', '🧑‍🎓 학생별')}</div>`;
+
+  let body;
+  if (_aucView === 'student') {
+    const rows = visible.filter(s => bidders.has(s.id)).map(s => {
+      const mine = bids.filter(b => b.studentId === s.id).sort((x, y) => y.amount - x.amount);
+      const chips = mine.map(b => {
+        const c = roleOf(b.roleId);
+        const win = winBids.has(b.id);
+        return `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 8px;border-radius:8px;font-size:12px;border:1px solid ${win ? '#22c55e' : 'var(--border)'};background:${win ? '#f0fdf4' : 'var(--surface)'};${win ? 'font-weight:700;' : ''}">${escapeHtml(c?.emoji || '')} ${escapeHtml(c?.name || '?')} <strong>${_fmtN(b.amount)}🪙</strong>${win ? ' 🏆' : ''}</span>`;
+      }).join('');
+      const wb = mine.find(b => winBids.has(b.id));
+      const w = wb ? roleOf(wb.roleId) : null;
+      const result = w ? _tag(`🏆 ${escapeHtml(w.emoji || '')} ${escapeHtml(w.name)}`, '#dcfce7', '#15803d')
+        : mine.some(b => pendIds.has(b.id)) ? _tag('⚖️ 동점', '#ffedd5', '#c2410c') : _tag('낙찰 없음', '#f1f5f9', '#64748b');
+      return `<tr><td style="${_TD}white-space:nowrap;">${_auctionStudentLabel(s.id)}</td>
+        <td style="${_TD}text-align:right;white-space:nowrap;color:var(--text-muted);">${_fmtN(pts(s.id))}🪙</td>
+        <td style="${_TD}">${chips}</td><td style="${_TD}">${result}</td></tr>`;
+    }).join('');
+    body = `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:520px;">
+      <thead><tr><th style="${_TH}text-align:left;">학생</th><th style="${_TH}text-align:right;">보유</th><th style="${_TH}text-align:left;">입찰 (높은 순)</th><th style="${_TH}text-align:left;">예상 결과</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="4" style="${_TD}text-align:center;color:var(--text-muted);">아직 입찰이 없어요</td></tr>`}</tbody></table></div>`;
+  } else {
+    body = a.roles.map(c => {
+      const list = bids.filter(b => b.roleId === c.roleId).sort((x, y) => y.amount - x.amount);
+      const rows = list.map((b, i) => {
+        const low = b.amount > pts(b.studentId);
+        return `<tr style="${winBids.has(b.id) ? 'background:#f0fdf4;' : ''}">
+          <td style="${_TD}text-align:center;color:var(--text-muted);width:36px;">${i + 1}</td>
+          <td style="${_TD}white-space:nowrap;">${_auctionStudentLabel(b.studentId, b.studentName, b.studentNumber)}</td>
+          <td style="${_TD}text-align:right;font-weight:800;white-space:nowrap;">${_fmtN(b.amount)}🪙</td>
+          <td style="${_TD}text-align:right;white-space:nowrap;color:${low ? '#ef4444' : 'var(--text-muted)'};">${_fmtN(pts(b.studentId))}🪙</td>
+          <td style="${_TD}">${_bidStatus(b, st, winBids, pendIds, wonRole)}</td></tr>`;
+      }).join('');
+      return `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+        <div style="padding:9px 12px;background:var(--bg);font-size:14px;font-weight:800;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span>${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</span>
+          <span style="font-size:11px;font-weight:600;color:var(--text-muted);">모집 ${c.slots}명 · 최저 ${_fmtN(c.minBid)}🪙 · 입찰 ${list.length}건</span></div>
+        ${list.length ? `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:460px;">
+          <thead><tr><th style="${_TH}">순위</th><th style="${_TH}text-align:left;">학생</th><th style="${_TH}text-align:right;">입찰액</th><th style="${_TH}text-align:right;">보유</th><th style="${_TH}text-align:left;">예상</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>` : '<div style="padding:10px 12px;font-size:12px;color:var(--text-muted);">아직 입찰이 없어요</div>'}
+      </div>`;
+    }).join('');
+    body = `<div style="display:flex;flex-direction:column;gap:10px;">${body}</div>`;
+  }
+  const noBidHtml = noBid.length ? `<div style="margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;font-size:12px;color:var(--text-secondary);line-height:1.7;">
+    <strong>아직 입찰 안 한 학생 ${noBid.length}명:</strong> ${noBid.map(s => _auctionStudentLabel(s.id)).join(', ')}</div>` : '';
+  return summary + tabs + body + noBidHtml +
+    `<div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6;">"낙찰 예상"은 지금 입찰 그대로 마감했을 때의 결과예요 (높은 금액부터, 한 학생은 한 역할만). 동점이 있으면 누가 되느냐에 따라 아래 결과가 조금 바뀔 수 있어요. 보유 포인트가 입찰액보다 적으면 빨간색이에요.</div>`;
 }
 
 function renderRoleAuctionOpen(el, a, bids) {
@@ -210,7 +287,7 @@ function renderRoleAuctionOpen(el, a, bids) {
       <div style="font-size:13px;font-weight:700;color:#16a34a;">🟢 입찰 진행 중 <span style="font-weight:500;color:var(--text-muted);margin-left:6px;">${ends}</span></div>
       <button class="btn btn-secondary btn-sm" onclick="renderRoleAuctionAdmin()">🔄 새로고침</button>
     </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">${_auctionBidRowsHtml(a, bids)}</div>
+    ${_auctionBidBoardHtml(a, bids)}
     <div style="display:flex;gap:8px;margin-top:14px;">
       <button class="btn btn-secondary" style="flex:1;" onclick="cancelRoleAuction('${a.id}')">경매 취소</button>
       <button class="btn btn-primary" style="flex:2;" onclick="closeRoleAuctionBidding('${a.id}')">입찰 마감 → 낙찰 계산</button>
@@ -246,11 +323,11 @@ window.reopenRoleAuctionBidding = async function(auctionId) {
   } catch (e) { showToast('오류: ' + e.message); }
 };
 
-function _auctionSettlement(a, bids) {
+function _auctionSettlement(a, bids, picks = _auctionPicks) {
   const pointsMap = {};
   state.students.forEach(s => { pointsMap[s.id] = s.points || 0; });
   const cleanBids = bids.map(b => ({ id: b.id, roleId: b.roleId, studentId: b.studentId, amount: Number(b.amount) || 0 }));
-  return computeAuctionSettlement(a.roles, cleanBids, pointsMap, _auctionPicks);
+  return computeAuctionSettlement(a.roles, cleanBids, pointsMap, picks);
 }
 
 function renderRoleAuctionClosed(el, a, bids) {
@@ -297,6 +374,8 @@ function renderRoleAuctionClosed(el, a, bids) {
     ${tieHtml}
     <div style="display:flex;flex-direction:column;gap:8px;">${roleHtml}</div>
     ${excl}
+    <details style="margin-top:12px;"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--primary);">📊 전체 입찰 현황 보기 (누가 얼마를 입찰했는지)</summary>
+      <div style="margin-top:10px;">${_auctionBidBoardHtml(a, bids)}</div></details>
     <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.6;">
       높은 금액부터 낙찰돼요. 한 학생은 한 역할만 낙찰되고, 낙찰된 학생의 다른 입찰은 취소돼요. 확정하면 낙찰된 역할 금액만 차감돼요.
       ${a.clearExisting ? '<br>⚠️ 확정 시 경매 대상 역할의 <strong>기존 담당자는 비워지고</strong> 낙찰자로 교체돼요.' : '<br>기존 담당자는 유지되고 낙찰자가 추가돼요.'}

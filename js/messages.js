@@ -1,13 +1,13 @@
 // messages.js — 쪽지 (교사/학생)
-import { state } from './state.js?v=20261203a';
+import { state } from './state.js?v=20261204b';
 import {
   addDoc, collection, db, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, updateDoc,
   where
-} from './firebase.js?v=20261203a';
-import { closeModal, getCfgTeacher, openModal, showToast } from './core.js?v=20261203a';
-import { formatTime } from './level.js?v=20261203a';
-import { updateMsgBadge } from './realtime.js?v=20261203a';
-import { isSingleEmoji } from './titles.js?v=20261203a';
+} from './firebase.js?v=20261204b';
+import { closeModal, getCfgTeacher, openModal, showToast } from './core.js?v=20261204b';
+import { formatTime } from './level.js?v=20261204b';
+import { updateMsgBadge } from './realtime.js?v=20261204b';
+import { isSingleEmoji } from './titles.js?v=20261204b';
 
 // ===== 쪽지 (교사/학생 완전 분리) =====
 export function renderMessages() {

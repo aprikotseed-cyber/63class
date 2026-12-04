@@ -1,11 +1,11 @@
 // crowdfunding.js — 크라우드펀딩
-import { state } from './state.js?v=20261203a';
+import { state } from './state.js?v=20261204b';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, getDocFromServer, getDocs, increment, orderBy,
   query, serverTimestamp, updateDoc, where
-} from './firebase.js?v=20261203a';
-import { closeModal, openModal, showToast } from './core.js?v=20261203a';
-import { reloadStudents } from './realtime.js?v=20261203a';
+} from './firebase.js?v=20261204b';
+import { closeModal, openModal, showToast } from './core.js?v=20261204b';
+import { reloadStudents } from './realtime.js?v=20261204b';
 
 // ===== 💰 크라우드펀딩 =====
 let _cfEditingId = null;
