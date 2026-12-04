@@ -1,8 +1,8 @@
 // notice.js — 공지사항
-import { state } from './state.js?v=20261203a';
-import { db, doc, getDoc } from './firebase.js?v=20261203a';
-import { getCfgTeacher, openModal } from './core.js?v=20261203a';
-import { pushNotif } from './realtime.js?v=20261203a';
+import { state } from './state.js?v=20261204b';
+import { db, doc, getDoc } from './firebase.js?v=20261204b';
+import { getCfgTeacher, openModal } from './core.js?v=20261204b';
+import { pushNotif } from './realtime.js?v=20261204b';
 
 // ===== 공지사항 =====
 export async function loadNotice(isTeacher) {

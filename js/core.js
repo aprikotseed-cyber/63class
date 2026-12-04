@@ -1,6 +1,6 @@
 // core.js — 전역 상태·상수, 설정 캐시, 공통 유틸(토스트·모달)
-import { state } from './state.js?v=20261203a';
-import { collection, db, doc, documentId, getCount, getDoc, getDocs, query, where } from './firebase.js?v=20261203a';
+import { state } from './state.js?v=20261204b';
+import { collection, db, doc, documentId, getCount, getDoc, getDocs, query, where } from './firebase.js?v=20261204b';
 
 // ===== 전역 상태 =====
 // (여러 파일이 함께 쓰는 상태는 state.js 에 있어요)

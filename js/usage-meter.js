@@ -2,11 +2,11 @@
 // 각 화면이 "어디서 문서를 몇 개 읽었는지"(firebase.js 의 window._rl)를 모아
 // 하루 한 문서(usageStats/날짜)에 더해 둬요. 몇 분에 한 번, 화면을 닫거나 숨길 때만 저장해요.
 // (쓰기는 학생 1명당 하루 수십 번 정도라 한도 2만 번에 비하면 아주 적어요)
-import { state } from './state.js?v=20261203a';
-import { collection, db, doc, documentId, getDocs, increment, query, setDoc, where } from './firebase.js?v=20261203a';
-import { getTodayStr } from './attendance.js?v=20261203a';
-import { closeModal, openModal } from './core.js?v=20261203a';
-import { escapeHtml } from './board.js?v=20261203a';
+import { state } from './state.js?v=20261204b';
+import { collection, db, doc, documentId, getDocs, increment, query, setDoc, where } from './firebase.js?v=20261204b';
+import { getTodayStr } from './attendance.js?v=20261204b';
+import { closeModal, openModal } from './core.js?v=20261204b';
+import { escapeHtml } from './board.js?v=20261204b';
 
 const FLUSH_MS = 3 * 60 * 1000;
 let _sent = {};        // 이미 저장한 경로별 개수

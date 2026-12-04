@@ -1,14 +1,14 @@
 // students.js — 학생 목록·포인트/능력치 수정·일괄 추가
-import { state } from './state.js?v=20261203a';
+import { state } from './state.js?v=20261204b';
 import {
   addDoc, auth, collection, createUserWithEmailAndPassword, db, doc, getDocFromServer, increment,
   serverTimestamp, setDoc, updateDoc
-} from './firebase.js?v=20261203a';
-import { RANK_NAMES, closeModal, getRankIdx, openModal, showToast } from './core.js?v=20261203a';
-import { formatLoginTime } from './level.js?v=20261203a';
-import { helperCreateStudent, helperSignOut, savePwHint } from './accounts.js?v=20261203a';
-import { reloadStudents } from './realtime.js?v=20261203a';
-import { renderDashboard } from './dashboard.js?v=20261203a';
+} from './firebase.js?v=20261204b';
+import { RANK_NAMES, closeModal, getRankIdx, openModal, showToast } from './core.js?v=20261204b';
+import { formatLoginTime } from './level.js?v=20261204b';
+import { helperCreateStudent, helperSignOut, savePwHint } from './accounts.js?v=20261204b';
+import { reloadStudents } from './realtime.js?v=20261204b';
+import { renderDashboard } from './dashboard.js?v=20261204b';
 
 // ===== 학생 목록 =====
 export function renderStudentList() {
