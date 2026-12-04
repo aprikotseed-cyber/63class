@@ -1,15 +1,15 @@
 // role-auction.js — 1인1역 경매
-import { state } from './state.js?v=20261204b';
+import { state } from './state.js?v=20261204c';
 import {
   addDoc, collection, db, doc, getDoc, getDocs, increment, query, serverTimestamp, updateDoc,
   where
-} from './firebase.js?v=20261204b';
-import { getMyStudentData, openModal, showToast } from './core.js?v=20261204b';
-import { DAY_NAMES, loadRoles, renderRoleManagePage, roles } from './roles.js?v=20261204b';
-import { escapeHtml } from './board.js?v=20261204b';
+} from './firebase.js?v=20261204c';
+import { getMyStudentData, openModal, showToast } from './core.js?v=20261204c';
+import { DAY_NAMES, loadRoles, renderRoleManagePage, roles } from './roles.js?v=20261204c';
+import { escapeHtml } from './board.js?v=20261204c';
 
 // ===== 1인1역 경매 =====
-// 규칙: 입찰해도 포인트는 빠지지 않고, 확정(낙찰) 시 낙찰된 역할의 금액만 차감(소멸). 한 학생은 한 역할만 낙찰.
+// 규칙: 한 학생의 모든 역할 입찰 금액 합계는 보유 포인트 이하(입찰 시 트랜잭션으로 검사). 입찰해도 포인트는 빠지지 않고, 확정(낙찰) 시 낙찰된 역할의 금액만 차감(소멸). 한 학생은 한 역할만 낙찰.
 // 컬렉션: roleAuctions(경매 1건) / roleBids(입찰, 문서ID = 경매ID_역할ID_학생ID)
 let _auctionPicks = [];
 const _fmtN = n => Number(n || 0).toLocaleString();
@@ -221,11 +221,14 @@ function _auctionBidBoardHtml(a, bids) {
   const visible = state.students.filter(s => !s.hidden).sort((x, y) => (x.number || 999) - (y.number || 999));
   const bidders = new Set(bids.map(b => b.studentId));
   const noBid = visible.filter(s => !bidders.has(s.id));
+  const totalOf = sid => bids.filter(b => b.studentId === sid).reduce((t, b) => t + (b.amount || 0), 0);
+  const overIds = [...bidders].filter(sid => totalOf(sid) > pts(sid));
 
   const summary = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
     ${_tag(`참여 ${bidders.size} / ${visible.length}명`, '#e0f2fe', '#0369a1')}
     ${_tag(`입찰 ${bids.length}건`, '#ede9fe', '#6d28d9')}
     ${_tag(`낙찰 예상 ${winBids.size}명`, '#dcfce7', '#15803d')}
+    ${overIds.length ? _tag(`⚠️ 입찰 합계 초과 ${overIds.length}명`, '#fee2e2', '#b91c1c') : ''}
     ${st.pending ? _tag(`⚖️ 동점 ${st.pending.length}건 (마감 후 선생님이 결정)`, '#ffedd5', '#c2410c') : ''}
   </div>`;
   const btn = (v, label) => `<button class="btn btn-sm ${_aucView === v ? 'btn-primary' : 'btn-secondary'}" onclick="setAuctionView('${v}')">${label}</button>`;
@@ -245,11 +248,11 @@ function _auctionBidBoardHtml(a, bids) {
       const result = w ? _tag(`🏆 ${escapeHtml(w.emoji || '')} ${escapeHtml(w.name)}`, '#dcfce7', '#15803d')
         : mine.some(b => pendIds.has(b.id)) ? _tag('⚖️ 동점', '#ffedd5', '#c2410c') : _tag('낙찰 없음', '#f1f5f9', '#64748b');
       return `<tr><td style="${_TD}white-space:nowrap;">${_auctionStudentLabel(s.id)}</td>
-        <td style="${_TD}text-align:right;white-space:nowrap;color:var(--text-muted);">${_fmtN(pts(s.id))}🪙</td>
+        <td style="${_TD}text-align:right;white-space:nowrap;color:${totalOf(s.id) > pts(s.id) ? '#ef4444' : 'var(--text-muted)'};">${_fmtN(totalOf(s.id))} / ${_fmtN(pts(s.id))}🪙${totalOf(s.id) > pts(s.id) ? '<br>⚠️ 합계 초과' : ''}</td>
         <td style="${_TD}">${chips}</td><td style="${_TD}">${result}</td></tr>`;
     }).join('');
     body = `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:520px;">
-      <thead><tr><th style="${_TH}text-align:left;">학생</th><th style="${_TH}text-align:right;">보유</th><th style="${_TH}text-align:left;">입찰 (높은 순)</th><th style="${_TH}text-align:left;">예상 결과</th></tr></thead>
+      <thead><tr><th style="${_TH}text-align:left;">학생</th><th style="${_TH}text-align:right;">입찰 합계 / 보유</th><th style="${_TH}text-align:left;">입찰 (높은 순)</th><th style="${_TH}text-align:left;">예상 결과</th></tr></thead>
       <tbody>${rows || `<tr><td colspan="4" style="${_TD}text-align:center;color:var(--text-muted);">아직 입찰이 없어요</td></tr>`}</tbody></table></div>`;
   } else {
     body = a.roles.map(c => {
@@ -277,7 +280,7 @@ function _auctionBidBoardHtml(a, bids) {
   const noBidHtml = noBid.length ? `<div style="margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;font-size:12px;color:var(--text-secondary);line-height:1.7;">
     <strong>아직 입찰 안 한 학생 ${noBid.length}명:</strong> ${noBid.map(s => _auctionStudentLabel(s.id)).join(', ')}</div>` : '';
   return summary + tabs + body + noBidHtml +
-    `<div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6;">"낙찰 예상"은 지금 입찰 그대로 마감했을 때의 결과예요 (높은 금액부터, 한 학생은 한 역할만). 동점이 있으면 누가 되느냐에 따라 아래 결과가 조금 바뀔 수 있어요. 보유 포인트가 입찰액보다 적으면 빨간색이에요.</div>`;
+    `<div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6;">"낙찰 예상"은 지금 입찰 그대로 마감했을 때의 결과예요 (높은 금액부터, 한 학생은 한 역할만). 동점이 있으면 누가 되느냐에 따라 아래 결과가 조금 바뀔 수 있어요. 보유 포인트가 입찰액보다 적으면 빨간색이에요. "합계 초과"는 규칙이 바뀌기 전에 넣은 입찰이에요 (지금은 입찰 합계가 보유 포인트를 넘으면 입찰이 안 돼요).</div>`;
 }
 
 function renderRoleAuctionOpen(el, a, bids) {
@@ -509,6 +512,8 @@ function _renderStudentAuctionHtml(st) {
   const me = state.students.find(s => s.id === uid) || (typeof getMyStudentData === 'function' ? getMyStudentData() : {}) || {};
   const myPts = me.points || 0;
   const ended = !!(a.endsAt && Date.now() > a.endsAt);
+  const myTotal = bids.filter(b => b.studentId === uid).reduce((t, b) => t + (b.amount || 0), 0);
+  const left = myPts - myTotal;
   const roleCards = a.roles.map(c => {
     const list = bids.filter(b => b.roleId === c.roleId).sort((x, y) => y.amount - x.amount);
     const top = list[0];
@@ -546,10 +551,14 @@ function _renderStudentAuctionHtml(st) {
     </div>
     <div style="font-size:12px;color:#9a3412;line-height:1.7;margin-bottom:12px;">
       ${a.endsAt ? `마감 ${_fmtDeadline(a.endsAt)}${ended ? ' · <strong>입찰이 마감됐어요. 선생님의 낙찰 확정을 기다려요</strong>' : ''}` : '선생님이 마감할 때까지 입찰할 수 있어요'}<br>
-      • 입찰해도 포인트는 바로 빠지지 않아요. 여러 역할에 입찰해도 돼요. (각 입찰은 내 포인트 <strong>${_fmtN(myPts)}🪙</strong> 이하로)<br>
+      • 입찰해도 포인트는 바로 빠지지 않아요. 여러 역할에 입찰해도 되지만, <strong>입찰 금액을 모두 더한 값</strong>이 내 포인트를 넘을 수 없어요.<br>
       • 낙찰되면 <strong>그 역할 금액만 차감</strong>되고, 다른 입찰은 모두 취소돼요. 한 사람이 한 역할만 맡아요.<br>
       • 같은 금액이면 가위바위보로 정해요. 확정 때 포인트가 모자라면 그 입찰은 무효예요.<br>
       • 다른 친구들의 최신 입찰은 🔄 새로고침을 눌러야 보여요.
+    </div>
+    <div style="background:#fff;border:1px solid #fdba74;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;font-weight:700;color:${left < 0 ? '#dc2626' : '#9a3412'};">
+      💰 내 입찰 합계 ${_fmtN(myTotal)}🪙 / 보유 ${_fmtN(myPts)}🪙 · 더 입찰할 수 있는 금액 <strong>${_fmtN(Math.max(0, left))}🪙</strong>
+      ${left < 0 ? '<br>⚠️ 입찰 합계가 내 포인트보다 많아요. 입찰을 줄이거나 취소해 주세요.' : ''}
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;">${roleCards}</div>
   </div>`;
@@ -593,6 +602,7 @@ function _bidErrMsg(e) {
   const known = { NOT_OPEN: '이미 마감됐거나 취소된 경매예요', ENDED: '입찰 시간이 끝났어요', NO_ROLE: '경매 대상 역할이 아니에요',
     MIN: '최저 입찰가보다 낮아요', POINTS: '보유 포인트보다 많이 입찰할 수 없어요', NO_STUDENT: '학생 정보를 찾을 수 없어요' };
   if (known[m]) return known[m];
+  if (m === 'TOTAL') return `여러 역할에 입찰한 금액의 합이 내 포인트보다 많아질 수 없어요. 이 역할에는 최대 ${_fmtN(e.left || 0)}🪙까지 입찰할 수 있어요 (다른 입찰을 줄이거나 취소하면 더 쓸 수 있어요)`;
   if (m === 'TIMEOUT') return '응답이 없어요. 오늘 Firebase 사용량 한도를 넘었거나 인터넷이 불안정할 수 있어요. 잠시 뒤 🔄 새로고침으로 입찰됐는지 확인해 주세요';
   if (code === 'resource-exhausted' || /quota/i.test(m)) return '오늘 Firebase 무료 사용량 한도를 다 썼어요. 한국시간 오후 4~5시 이후에 다시 해 주세요';
   if (code === 'permission-denied') return '권한이 없어서 저장하지 못했어요 (Firebase 보안 규칙)';
@@ -629,7 +639,16 @@ window.placeRoleBid = async function(auctionId, roleId) {
       if (amount < (c.minBid || 0)) throw new Error('MIN');
       const sSnap = await tx.get(doc(db, 'students', state.currentUser.uid));
       if (!sSnap.exists()) throw new Error('NO_STUDENT');
-      if (amount > (sSnap.data().points || 0)) throw new Error('POINTS');
+      const pts = sSnap.data().points || 0;
+      if (amount > pts) throw new Error('POINTS');
+      // 다른 역할에 넣은 내 입찰 합계 + 이번 금액 ≤ 보유 포인트 (모든 tx.get 은 tx.set 전에)
+      let others = 0;
+      for (const r of (a.roles || [])) {
+        if (r.roleId === roleId) continue;
+        const bSnap = await tx.get(doc(db, 'roleBids', `${auctionId}_${r.roleId}_${state.currentUser.uid}`));
+        if (bSnap.exists()) others += bSnap.data().amount || 0;
+      }
+      if (others + amount > pts) { const e = new Error('TOTAL'); e.left = Math.max(0, pts - others); throw e; }
       const no = sSnap.data().number || 0;
       tx.set(doc(db, 'roleBids', `${auctionId}_${roleId}_${state.currentUser.uid}`), {
         auctionId, roleId, studentId: state.currentUser.uid, studentName: state.currentUser.name,

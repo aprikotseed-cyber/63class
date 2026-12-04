@@ -1,16 +1,16 @@
 // roles.js — 1인1역 시스템
-import { state } from './state.js?v=20261204b';
+import { state } from './state.js?v=20261204c';
 import {
   addDoc, collection, db, deleteDoc, doc, getCount, getDoc, getDocs, increment, limit, onSnapshot, orderBy,
   query, serverTimestamp, setDoc, updateDoc, where
-} from './firebase.js?v=20261204b';
-import { closeModal, openModal, showToast } from './core.js?v=20261204b';
-import { formatTime } from './level.js?v=20261204b';
-import { reloadStudents } from './realtime.js?v=20261204b';
-import { renderDashboard } from './dashboard.js?v=20261204b';
-import { getTodayStr } from './attendance.js?v=20261204b';
-import { buildStudentAuctionHtml } from './role-auction.js?v=20261204b';
-import { getCurrentWeekKey } from './books.js?v=20261204b';
+} from './firebase.js?v=20261204c';
+import { closeModal, openModal, showToast } from './core.js?v=20261204c';
+import { formatTime } from './level.js?v=20261204c';
+import { reloadStudents } from './realtime.js?v=20261204c';
+import { renderDashboard } from './dashboard.js?v=20261204c';
+import { getTodayStr } from './attendance.js?v=20261204c';
+import { buildStudentAuctionHtml } from './role-auction.js?v=20261204c';
+import { getCurrentWeekKey } from './books.js?v=20261204c';
 
 // ===== 1인1역 시스템 =====
 export const DAY_NAMES = ['','월','화','수','목','금','토','일'];
