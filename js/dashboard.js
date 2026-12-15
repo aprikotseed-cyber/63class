@@ -1,5 +1,5 @@
 // dashboard.js — 교사 대시보드
-import { state } from './state.js?v=20261204c';
+import { state } from './state.js?v=20261215a';
 
 // ===== 대시보드 =====
 export function renderDashboard() {
