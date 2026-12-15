@@ -1,25 +1,25 @@
 // nav.js — 페이지 이동(네비게이션)
-import { state } from './state.js?v=20261204c';
-import { db, deleteDoc, doc, getDoc, serverTimestamp, updateDoc } from './firebase.js?v=20261204c';
-import { getCfgTeacher } from './core.js?v=20261204c';
-import { renderShopPage } from './shop.js?v=20261204c';
-import { renderDashboard } from './dashboard.js?v=20261204c';
-import { renderStudentList } from './students.js?v=20261204c';
-import { renderCardsPage } from './cards.js?v=20261204c';
-import { renderExchanges } from './exchanges.js?v=20261204c';
-import { renderMessages } from './messages.js?v=20261204c';
-import { renderStudentHome, renderTeacherHome } from './home.js?v=20261204c';
-import { renderMyRolesPage, renderRoleManagePage } from './roles.js?v=20261204c';
-import { renderBoardPage } from './board.js?v=20261204c';
-import { renderDecorShop, renderMyInventory } from './inventory.js?v=20261204c';
-import { renderDungeonManage } from './dungeon-admin.js?v=20261204c';
-import { renderQuizDungeonSection } from './quiz-dungeon.js?v=20261204c';
-import { renderBooksPage } from './books.js?v=20261204c';
-import { renderDecorManage, renderTitlesPage } from './titles.js?v=20261204c';
-import { renderStudentSettings } from './profile.js?v=20261204c';
-import { renderMyPoints } from './points.js?v=20261204c';
-import { renderClosureSettings } from './closure.js?v=20261204c';
-import { leaveQuizRun } from './quiz-dungeon.js?v=20261204c';
+import { state } from './state.js?v=20261215a';
+import { db, deleteDoc, doc, getDoc, serverTimestamp, updateDoc } from './firebase.js?v=20261215a';
+import { getCfgTeacher } from './core.js?v=20261215a';
+import { renderShopPage } from './shop.js?v=20261215a';
+import { renderDashboard } from './dashboard.js?v=20261215a';
+import { renderStudentList } from './students.js?v=20261215a';
+import { renderCardsPage } from './cards.js?v=20261215a';
+import { renderExchanges } from './exchanges.js?v=20261215a';
+import { renderMessages } from './messages.js?v=20261215a';
+import { renderStudentHome, renderTeacherHome } from './home.js?v=20261215a';
+import { renderMyRolesPage, renderRoleManagePage } from './roles.js?v=20261215a';
+import { renderBoardPage } from './board.js?v=20261215a';
+import { renderDecorShop, renderMyInventory } from './inventory.js?v=20261215a';
+import { renderDungeonManage } from './dungeon-admin.js?v=20261215a';
+import { renderQuizDungeonSection } from './quiz-dungeon.js?v=20261215a';
+import { renderBooksPage } from './books.js?v=20261215a';
+import { renderDecorManage, renderTitlesPage } from './titles.js?v=20261215a';
+import { renderStudentSettings } from './profile.js?v=20261215a';
+import { renderMyPoints } from './points.js?v=20261215a';
+import { renderClosureSettings } from './closure.js?v=20261215a';
+import { leaveQuizRun } from './quiz-dungeon.js?v=20261215a';
 
 // ===== 네비게이션 (사이트 설정 연동) =====
 window.navigate = async function(page) {

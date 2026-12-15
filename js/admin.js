@@ -1,16 +1,16 @@
 // admin.js — 데이터 초기화, 학생 계정 관리·재생성·마이그레이션
-import { state } from './state.js?v=20261204c';
+import { state } from './state.js?v=20261215a';
 import {
   addDoc, collection, db, deleteDoc, doc, getDoc, getDocs,
   increment, query, serverTimestamp, setDoc, updateDoc, updatePassword,
   where
-} from './firebase.js?v=20261204c';
-import { closeModal, openModal, showToast } from './core.js?v=20261204c';
-import { makePw, nameToEmail } from './level.js?v=20261204c';
-import { getPwHint, helperCreateStudent, helperSignInStudent, helperSignOut, removePwHint, savePwHint } from './accounts.js?v=20261204c';
-import { reloadStudents } from './realtime.js?v=20261204c';
-import { renderDashboard } from './dashboard.js?v=20261204c';
-import { renderStudentList } from './students.js?v=20261204c';
+} from './firebase.js?v=20261215a';
+import { closeModal, openModal, showToast } from './core.js?v=20261215a';
+import { makePw, nameToEmail } from './level.js?v=20261215a';
+import { getPwHint, helperCreateStudent, helperSignInStudent, helperSignOut, removePwHint, savePwHint } from './accounts.js?v=20261215a';
+import { reloadStudents } from './realtime.js?v=20261215a';
+import { renderDashboard } from './dashboard.js?v=20261215a';
+import { renderStudentList } from './students.js?v=20261215a';
 
 // ===== 데이터 초기화 =====
 // 전체 프레임 인벤토리 초기화
@@ -378,13 +378,21 @@ const MIGRATE_ID_COLS = [
   'titleInventory','frameInventory','avatarInventory','petInventory'
 ];
 
+const RENAME_ID_COLS = ['titleInventory','frameInventory','avatarInventory','petInventory','titleDeleted','frameDeleted'];
+
 // oldUid → newUid 로 모든 연결 기록을 옮기고, 컬렉션별 결과를 돌려줌
 async function _migrateAllRecords(oldUid, newUid) {
   const result = { moved: {}, failed: [] };
   for (const col of MIGRATE_ID_COLS) {
     try {
       const snap = await getDocs(query(collection(db, col), where('studentId','==', oldUid)));
-      for (const d of snap.docs) await updateDoc(doc(db, col, d.id), { studentId: newUid });
+      for (const d of snap.docs) {
+        // 보관함류는 문서 이름이 "학생ID_아이템ID" 규칙이라 이름도 새 ID로 바꿔요 (홈 화면이 이름으로 찾아요)
+        if (RENAME_ID_COLS.includes(col) && d.id.startsWith(oldUid + '_')) {
+          await setDoc(doc(db, col, newUid + d.id.slice(oldUid.length)), { ...d.data(), studentId: newUid });
+          await deleteDoc(doc(db, col, d.id));
+        } else await updateDoc(doc(db, col, d.id), { studentId: newUid });
+      }
       if (snap.size) result.moved[col] = snap.size;
     } catch(e) { console.error('이관 실패', col, e); result.failed.push(col); }
   }

@@ -1,12 +1,12 @@
 // quiz-dungeon.js — 문제 던전
-import { state } from './state.js?v=20261204c';
+import { state } from './state.js?v=20261215a';
 import {
   addDoc, arrayRemove, arrayUnion, collection, db, deleteDoc, doc, getDoc, increment, runTransaction,
   serverTimestamp, setDoc, updateDoc
-} from './firebase.js?v=20261204c';
-import { closeModal, getCfgTeacher, openModal, showToast } from './core.js?v=20261204c';
-import { pushNotif } from './realtime.js?v=20261204c';
-import { isPreview as isTeacherPreview } from './dungeon-run.js?v=20261204c';
+} from './firebase.js?v=20261215a';
+import { closeModal, getCfgTeacher, openModal, showToast } from './core.js?v=20261215a';
+import { pushNotif } from './realtime.js?v=20261215a';
+import { isPreview as isTeacherPreview } from './dungeon-run.js?v=20261215a';
 
 // ===================================================
 // 📚 문제 던전 시스템

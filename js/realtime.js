@@ -1,22 +1,22 @@
 // realtime.js — 교사 데이터 로드, 알림 큐, Firestore 실시간 리스너
-import { state } from './state.js?v=20261204c';
+import { state } from './state.js?v=20261215a';
 import {
   collection, db, doc, getDocs, limit, onSnapshot, orderBy, query, updateDoc, where
-} from './firebase.js?v=20261204c';
-import { closeModal, openModal, showToast } from './core.js?v=20261204c';
-import { renderShopPage } from './shop.js?v=20261204c';
-import { renderDashboard } from './dashboard.js?v=20261204c';
-import { renderStudentList } from './students.js?v=20261204c';
-import { renderExchanges, renderStudentPendingExchanges } from './exchanges.js?v=20261204c';
-import { renderMessages } from './messages.js?v=20261204c';
-import { renderStudentHome, renderTeacherHome } from './home.js?v=20261204c';
-import { renderInventoryDecor } from './frames.js?v=20261204c';
+} from './firebase.js?v=20261215a';
+import { closeModal, openModal, showToast } from './core.js?v=20261215a';
+import { renderShopPage } from './shop.js?v=20261215a';
+import { renderDashboard } from './dashboard.js?v=20261215a';
+import { renderStudentList } from './students.js?v=20261215a';
+import { renderExchanges, renderStudentPendingExchanges } from './exchanges.js?v=20261215a';
+import { renderMessages } from './messages.js?v=20261215a';
+import { renderStudentHome, renderTeacherHome } from './home.js?v=20261215a';
+import { renderInventoryDecor } from './frames.js?v=20261215a';
 import {
   inventoryRewardCategory, renderDecorShop, renderInventoryAvatar, renderInventoryTitles
-} from './inventory.js?v=20261204c';
-import { renderStudentSettings } from './profile.js?v=20261204c';
-import { renderMyPoints } from './points.js?v=20261204c';
-import { renderInventoryPet } from './pets.js?v=20261204c';
+} from './inventory.js?v=20261215a';
+import { renderStudentSettings } from './profile.js?v=20261215a';
+import { renderMyPoints } from './points.js?v=20261215a';
+import { renderInventoryPet } from './pets.js?v=20261215a';
 
 // ===== 데이터 로드 =====
 // reloadStudents / reloadRewards / reloadExchanges는

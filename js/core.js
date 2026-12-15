@@ -1,6 +1,6 @@
 // core.js — 전역 상태·상수, 설정 캐시, 공통 유틸(토스트·모달)
-import { state } from './state.js?v=20261204c';
-import { collection, db, doc, documentId, getCount, getDoc, getDocs, query, where } from './firebase.js?v=20261204c';
+import { state } from './state.js?v=20261215a';
+import { collection, db, doc, documentId, getCount, getDoc, getDocs, query, where } from './firebase.js?v=20261215a';
 
 // ===== 전역 상태 =====
 // (여러 파일이 함께 쓰는 상태는 state.js 에 있어요)
@@ -52,12 +52,14 @@ export async function loadEquippedInventories(students) {
       snap.docs.forEach(d => { cache[col + '/' + d.id] = { id: d.id, ...d.data() }; });
     }
   }
-  // 아주 옛날 칭호는 문서 이름 규칙이 달라요 → 그 학생 보관함만 따로 찾아요
+  // 문서 이름이 규칙과 다른 경우 → 그 학생 보관함만 따로 찾아요
+  //  · 아주 옛날 칭호
+  //  · 계정 재생성으로 학생 ID가 바뀐 학생 (기록의 studentId만 바뀌고 문서 이름은 옛 ID 그대로)
   for (const [col, id, sid] of want) {
-    if (col !== 'titleInventory' || cache[col + '/' + id]) continue;
-    const key = 'legacy/' + sid;
+    if (cache[col + '/' + id]) continue;
+    const key = (col === 'titleInventory' ? 'legacy/' : 'legacyFrame/') + sid;
     if (!(key in cache)) {
-      const snap = await getDocs(query(collection(db, 'titleInventory'), where('studentId', '==', sid)));
+      const snap = await getDocs(query(collection(db, col), where('studentId', '==', sid)));
       cache[key] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     }
   }
@@ -65,7 +67,12 @@ export async function loadEquippedInventories(students) {
   const frameMap = {};
   want.forEach(([col, id, sid]) => {
     const hit = cache[col + '/' + id];
-    if (col === 'frameInventory') { if (hit) frameMap[sid] = hit; return; }
+    if (col === 'frameInventory') {
+      const fid = id.slice(sid.length + 1);
+      const f = hit || (cache['legacyFrame/' + sid] || []).find(x => x.frameId === fid);
+      if (f) frameMap[sid] = f;
+      return;
+    }
     if (hit) titleInv.push(hit);
     else (cache['legacy/' + sid] || []).forEach(x => titleInv.push(x));
   });
